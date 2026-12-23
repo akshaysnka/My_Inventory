@@ -1,0 +1,9 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.kotlin/
+# Built APKs are kept in releases/ on this machine, not in git (rebuild any version from its tag)
+releases/
+*.apk

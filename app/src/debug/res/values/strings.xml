@@ -1,0 +1,4 @@
+<resources>
+    <!-- Dev build installs next to the real app with its own data, under this name. -->
+    <string name="app_name">Inventory dev</string>
+</resources>
