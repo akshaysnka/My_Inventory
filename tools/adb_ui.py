@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tiny adb UI driver: ui.py dump | find TEXT | tap TEXT [n] | type TEXT | key K | ime | texts"""
-import os, re, subprocess, sys, time
-S = os.path.dirname(os.path.abspath(__file__)); X = os.path.join(S, "u.xml")
+import os, re, subprocess, sys, tempfile, time
+X = os.path.join(tempfile.gettempdir(), "adb_ui_dump.xml")
 def adb(*a): return subprocess.run(["adb", *a], capture_output=True, text=True).stdout
 def dump():
     for _ in range(3):

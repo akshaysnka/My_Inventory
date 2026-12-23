@@ -73,6 +73,13 @@ fun groupByLocation(items: List<Item>): List<Pair<Location, List<Item>>> =
         items.filter { it.location == loc }.sortedBy { it.name.lowercase() }.takeIf { it.isNotEmpty() }?.let { loc to it }
     }
 
+private val DAY_MONTH = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH)
+private val DAY_MONTH_YEAR = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.ENGLISH)
+
+/** "1 Aug" this year, "1 Aug 2027" otherwise, so dates in other years can't be mistaken for this year's (bug 5). */
+fun displayDate(date: LocalDate, today: LocalDate): String =
+    date.format(if (date.year == today.year) DAY_MONTH else DAY_MONTH_YEAR)
+
 /** v1.0 had no limit; 100 keeps any realistic existing name intact through edit and import. */
 const val MAX_NAME_LENGTH = 100
 const val MAX_QUANTITY_LENGTH = 40

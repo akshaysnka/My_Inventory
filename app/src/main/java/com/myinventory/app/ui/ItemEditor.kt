@@ -127,7 +127,7 @@ fun ItemEditor(
                 Pill("In 2 days", checkDate == today.plusDays(2), Modifier.testTag("editor_check_2d")) { checkDate = today.plusDays(2) }
                 Pill("In 1 week", checkDate == today.plusWeeks(1), Modifier.testTag("editor_check_1w")) { checkDate = today.plusWeeks(1) }
                 val custom = checkDate?.takeIf { it != today.plusDays(2) && it != today.plusWeeks(1) }
-                Pill(custom?.short() ?: "Pick date…", custom != null, Modifier.testTag("editor_check_pick")) { pickingDate = true }
+                Pill(custom?.short(today) ?: "Pick date…", custom != null, Modifier.testTag("editor_check_pick")) { pickingDate = true }
             }
             Spacer(Modifier.height(28.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

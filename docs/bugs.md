@@ -9,6 +9,7 @@ Status is **Fixed** only once the fix has been re-tested.
 | 2 | Edge-case review | New 60-character name limit. v1.0 had no limit, so importing or editing an item with a longer name would silently cut it. | Data loss on restore for unusually long names. | Raised the limit to 100 characters for both typing and import. | Fixed (unit tests pass) |
 | 3 | Edge-case review | "Share as Markdown" passes the whole document to the share sheet. Android caps that at about 1 MB. | A very large list (thousands of items) could crash the app when shared. | Lists over 200,000 characters show "too long to share directly, use Save Markdown file"; share errors are caught. | Fixed (4,000-item device test passes) |
 | 4 | Device tests, Pixel 6a | Confirmation messages ("Backup saved", "Imported 5 items", "too long to share") never appeared. The app cleared the message before showing it, which restarted the screen effect and cancelled the snackbar instantly. | You'd get no feedback that an export or import worked. | Show the snackbar first, then clear only that message. Messages carry an id so the same text twice still shows. | Fixed (backup tests pass 4 runs in a row) |
+| 5 | Upgrading the Pixel 9a: the screen-read copy of the list disagreed with the real export | Check dates showed only day and month ("Check 1 Aug"), so dates in 2027 and 2028 looked like this year's. Present since v1.0. | A far-off or mistyped check date can't be told apart from one this year. | Dates outside the current year now show the year ("Check 1 Aug 2028"), in the list, the attention section and the editor. | Fixed (unit test passes); device re-test in progress |
 
 ## Test-harness problems (not app bugs)
 
@@ -47,8 +48,10 @@ against the app's own header counts and stops if they differ.
 
 | Run | Device | Result |
 |-----|--------|--------|
-| Unit tests | Laptop (JVM) | 42/42 pass |
+| Unit tests | Laptop (JVM) | 36/36 pass (earlier written here as 42, which was a miscount); 37/37 after bug 5 |
 | Device suite, after fixes, three consecutive runs | Pixel 6a, Android 16 | 36/36, 36/36, 36/36 |
 | Release build, hands-on checks above | Pixel 6a, Android 16 | all pass |
 
-**Open bugs: none.**
+| Device suite after bug 5, first run on the Pixel 9a (Android 17) | Pixel 9a | 28/36: 8 failures being investigated (they pass on the 6a) |
+
+**Open: the 8 failures on the Pixel 9a, not yet known to be app bugs or test timing.**

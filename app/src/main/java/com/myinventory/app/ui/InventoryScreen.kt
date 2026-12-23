@@ -175,7 +175,7 @@ private fun ItemRow(item: Item, today: LocalDate, onOpen: () -> Unit, onStatus: 
             val due = isCheckDue(item, today)
             val details = listOfNotNull(
                 item.quantity?.let { "$it left" },
-                item.checkDate?.let { d -> if (due) "Check due · ${d.short()}" else "Check ${d.short()}" },
+                item.checkDate?.let { d -> if (due) "Check due · ${d.short(today)}" else "Check ${d.short(today)}" },
             )
             if (details.isNotEmpty()) {
                 Text(
@@ -207,7 +207,7 @@ private fun AttentionRow(item: Item, today: LocalDate, onOpen: () -> Unit, onChe
             Text(
                 buildList {
                     if (item.status == Status.USE_FIRST) add("Use first")
-                    if (due) add("Check due ${item.checkDate!!.short()}")
+                    if (due) add("Check due ${item.checkDate!!.short(today)}")
                 }.joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Palette.TextDim,

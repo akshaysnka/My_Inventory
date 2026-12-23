@@ -101,6 +101,13 @@ class RulesTest {
         assertEquals(3, filterItems(items, null, "  ").size)
     }
 
+    @Test fun displayDateShowsYearOnlyWhenNotThisYear() {
+        assertEquals("1 Aug", displayDate(LocalDate.of(2026, 8, 1), today))
+        assertEquals("1 Aug 2027", displayDate(LocalDate.of(2027, 8, 1), today))
+        assertEquals("1 Aug 2028", displayDate(LocalDate.of(2028, 8, 1), today))
+        assertEquals("30 Dec 2025", displayDate(LocalDate.of(2025, 12, 30), today))
+    }
+
     @Test fun defaultsCoverEveryLocationAndIncludeStaples() {
         val names = DEFAULT_ITEMS.map { it.name }
         listOf("Toor dal", "Basmati rice", "Broccoli", "Carrots", "Dahi").forEach { assertTrue(it, it in names) }

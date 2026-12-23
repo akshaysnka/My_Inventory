@@ -24,8 +24,10 @@ def swipe(up=True):
     subprocess.run(["adb","shell","input","swipe","540","1700","540","700" if up else "2000","350"] if up else ["adb","shell","input","swipe","540","700","540","1900","200"])
     time.sleep(0.9)
 
-def date_of(s):  # "24 Dec" -> nearest year to today
-    d, m = s.split(); cands = [datetime.date(today.year + k, MON[m], int(d)) for k in (-1, 0, 1)]
+def date_of(s):  # "24 Dec" (this year, v1.1+) or "24 Dec 2027"; v1.0 never showed a year, so guess the nearest
+    parts = s.split()
+    if len(parts) == 3: return datetime.date(int(parts[2]), MON[parts[1]], int(parts[0])).isoformat()
+    d, m = parts; cands = [datetime.date(today.year + k, MON[m], int(d)) for k in (-1, 0, 1)]
     return min(cands, key=lambda x: abs((x - today).days)).isoformat()
 
 def scrape_items():
@@ -58,7 +60,7 @@ def scrape_items():
             for d in details:
                 for part in [p.strip() for p in d.split(" · ")]:
                     if part.endswith(" left"): qty = part[:-5]
-                m2 = re.search(r"Check(?: due)?(?: ·)? (\d{1,2} \w{3})$", d)
+                m2 = re.search(r"Check(?: due)?(?: ·)? (\d{1,2} \w{3}(?: \d{4})?)$", d)
                 if m2: chk = date_of(m2.group(1))
             rows[(LOCS[section], name)] = dict(name=name, location=LOCS[section], status=st, quantity=qty, checkDate=chk)
         sig = [n["text"] or n["desc"] for n in nodes]
