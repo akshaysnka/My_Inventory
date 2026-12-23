@@ -7,4 +7,24 @@ Status is **Fixed** only once the fix has been re-tested.
 |---|----------|-----|--------|-----|--------|
 | 1 | Code review while writing import | Reading the backup file used `InputStream.readNBytes`, which only exists on Android 13+. | Import would crash on Android 8–12 phones. | Replaced with a manual chunked read loop that also enforces the 5 MB limit. | Fixed (import tests pass) |
 | 2 | Edge-case review | New 60-character name limit. v1.0 had no limit, so importing or editing an item with a longer name would silently cut it. | Data loss on restore for unusually long names. | Raised the limit to 100 characters for both typing and import. | Fixed (unit tests pass) |
-| 3 | Edge-case review | "Share as Markdown" passes the whole document to the share sheet. Android caps that at about 1 MB. | A very large list (thousands of items) could crash the app when shared. | Lists over 200,000 characters show "too long to share directly, use Save Markdown file"; share errors are caught. | Fixed pending device test |
+| 3 | Edge-case review | "Share as Markdown" passes the whole document to the share sheet. Android caps that at about 1 MB. | A very large list (thousands of items) could crash the app when shared. | Lists over 200,000 characters show "too long to share directly, use Save Markdown file"; share errors are caught. | Fixed (4,000-item device test passes) |
+| 4 | Device tests, Pixel 6a | Confirmation messages ("Backup saved", "Imported 5 items", "too long to share") never appeared. The app cleared the message before showing it, which restarted the screen effect and cancelled the snackbar instantly. | You'd get no feedback that an export or import worked. | Show the snackbar first, then clear only that message. Messages carry an id so the same text twice still shows. | Fixed (backup tests pass 4 runs in a row) |
+
+## Test-harness problems (not app bugs)
+
+Found while running the device suite on the Pixel 6a. Fixed in the tests only, and listed so
+real bugs and test flakiness aren't confused.
+
+| Problem | Cause | Fix |
+|---------|-------|-----|
+| 18 of 36 tests failed in one run | The 6a's screen turns off after 60 s. Automated taps don't count as activity, so the screen slept mid-run and the app went to the background. | Tests wake the phone before each test and keep the screen on while the app is open (test-only). |
+| Quantity text not found | Text inside a tappable row is merged into the row in Compose's default semantics tree. | Tests search the unmerged tree. |
+| Taps right after a message missed | The snackbar covers the bottom of the screen for ~4 s (normal Android behaviour). | Tests wait for the snackbar to go away before the next tap. |
+| Occasional missed tab or Delete tap | Tapped while the keyboard was still closing and the layout was moving. Checked by hand on the 6a: the editor opens correctly with Delete and Save visible. | Tests close the keyboard and wait before tapping. |
+
+## Test runs
+
+| Run | Device | Result |
+|-----|--------|--------|
+| Unit tests | Laptop (JVM) | 42/42 pass |
+| Device suite, after fixes, three consecutive runs | Pixel 6a, Android 16 | 36/36, 36/36, 36/36 |

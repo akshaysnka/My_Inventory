@@ -17,6 +17,8 @@ import com.myinventory.app.data.Repository
 import com.myinventory.app.domain.DEFAULT_ITEMS
 import com.myinventory.app.domain.DEFAULT_REMINDER
 import kotlinx.coroutines.runBlocking
+import android.view.WindowManager
+import org.junit.rules.ExternalResource
 import java.io.File
 
 val instrumentation: Instrumentation get() = InstrumentationRegistry.getInstrumentation()
@@ -40,14 +42,42 @@ fun stubPicker(action: String, file: File?) {
     Intents.intending(hasAction(action)).respondWith(result)
 }
 
+// useUnmergedTree: tags on text inside a tappable row are merged away in the default tree.
 fun AndroidComposeTestRule<*, *>.waitFor(m: SemanticsMatcher, timeoutMs: Long = 10_000) = waitUntil(timeoutMs) {
-    runCatching { onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
+    runCatching { onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
 }
 
 fun AndroidComposeTestRule<*, *>.waitGone(m: SemanticsMatcher, timeoutMs: Long = 10_000) = waitUntil(timeoutMs) {
-    runCatching { onAllNodes(m).fetchSemanticsNodes().isEmpty() }.getOrDefault(false)
+    runCatching { onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }.getOrDefault(false)
 }
 
 fun AndroidComposeTestRule<*, *>.tapRoutine(tag: String) {
     onNodeWithTag(tag).performScrollTo().performClick()
+}
+
+/** Wakes and unlocks the phone before the activity launches; phones with short screen timeouts sleep mid-run. */
+class AwakeRule : ExternalResource() {
+    override fun before() {
+        listOf("input keyevent KEYCODE_WAKEUP", "wm dismiss-keyguard").forEach {
+            instrumentation.uiAutomation.executeShellCommand(it).close()
+        }
+        Thread.sleep(300)
+    }
+}
+
+/** Test-only: keep the screen on while the activity is open so the run isn't interrupted. */
+fun keepScreenOn(rule: AndroidComposeTestRule<androidx.test.ext.junit.rules.ActivityScenarioRule<MainActivity>, MainActivity>) =
+    rule.activityRule.scenario.onActivity { it.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+
+/** Closes the keyboard first: while it animates the tab bar moves and a tap can miss. */
+fun AndroidComposeTestRule<*, *>.goToTab(name: String) {
+    androidx.test.espresso.Espresso.closeSoftKeyboard()
+    waitForIdle()
+    waitUntil(10_000) {
+        onNodeWithTag("tab_$name").performClick()
+        runCatching {
+            onAllNodes(androidx.compose.ui.test.hasTestTag("tab_$name") and androidx.compose.ui.test.isSelected())
+                .fetchSemanticsNodes().isNotEmpty()
+        }.getOrDefault(false)
+    }
 }

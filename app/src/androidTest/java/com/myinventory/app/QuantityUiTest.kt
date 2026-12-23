@@ -23,9 +23,11 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class QuantityUiTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val awake = AwakeRule()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
     @Before fun setUp() {
+        keepScreenOn(rule)
         freshData()
         rule.waitFor(hasTestTag("tab_INVENTORY"))
     }
@@ -35,6 +37,9 @@ class QuantityUiTest {
     private fun search(text: String) {
         rule.onNodeWithTag("search").performTextClearance()
         rule.onNodeWithTag("search").performTextInput(text)
+        // Let the keyboard finish closing; taps during its animation can land on moving UI.
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        rule.waitForIdle()
     }
 
     private fun addItem(name: String, status: String, quantity: String?) {
@@ -52,8 +57,8 @@ class QuantityUiTest {
         assertEquals("250 g", okra.quantity)
         search("Okra")
         rule.waitFor(hasTestTag("details_${okra.id}"))
-        rule.onNodeWithTag("details_${okra.id}").assertTextContains("250 g left")
-        rule.onNodeWithTag("tab_SHOPPING").performClick()
+        rule.onNodeWithTag("details_${okra.id}", useUnmergedTree = true).assertTextContains("250 g left")
+        rule.goToTab("SHOPPING")
         rule.waitFor(hasTestTag("shop_details_${okra.id}"))
         rule.onNodeWithTag("shop_details_${okra.id}").assertTextContains("Low · 250 g left")
     }
@@ -67,6 +72,7 @@ class QuantityUiTest {
         addItem("Methi", "ENOUGH", "1 bunch")
         val id = item("Methi").id
         search("Methi")
+        rule.waitFor(hasTestTag("details_$id")) // shown before marking Out, so the waitGone below means something
         rule.onNodeWithTag("status_${id}_OUT").performClick()
         rule.waitUntil(5_000) { item("Methi").quantity == null }
         rule.waitGone(hasTestTag("details_$id"))
@@ -75,7 +81,7 @@ class QuantityUiTest {
     @Test fun boughtClearsQuantity() {
         addItem("Jaggery block", "LOW", "a little")
         val id = item("Jaggery block").id
-        rule.onNodeWithTag("tab_SHOPPING").performClick()
+        rule.goToTab("SHOPPING")
         rule.waitFor(hasTestTag("bought_$id"))
         rule.onNodeWithTag("bought_$id").performClick()
         rule.waitUntil(5_000) { item("Jaggery block").let { it.status == Status.ENOUGH && it.quantity == null } }

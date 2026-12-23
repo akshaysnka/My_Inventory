@@ -35,7 +35,8 @@ import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class BackupFlowTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val awake = AwakeRule()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
     private val custom = listOf(
         Item(name = "Toor dal", location = Location.PANTRY, status = Status.LOW, quantity = "500 g"),
@@ -50,6 +51,7 @@ class BackupFlowTest {
     )
 
     @Before fun setUp() {
+        keepScreenOn(rule)
         freshData()
         runBlocking { testRepo.replaceAll(custom, customReminders) }
         Intents.init()
@@ -67,8 +69,10 @@ class BackupFlowTest {
     private fun export(file: java.io.File) {
         stubPicker(Intent.ACTION_CREATE_DOCUMENT, file)
         rule.tapRoutine("export_backup")
-        rule.waitFor(hasTestTag("snackbar"))
+        rule.waitFor(hasText("Backup saved", substring = true))
         rule.waitUntil(5_000) { file.length() > 0 }
+        // The snackbar sits over the bottom of the list; let it go before tapping anything else.
+        rule.waitGone(hasTestTag("snackbar"))
     }
 
     private fun startImport(file: java.io.File) {
@@ -79,8 +83,11 @@ class BackupFlowTest {
     @Test fun exportThenImportRestoresExactly() {
         val file = testFile("roundtrip.json").apply { delete() }
         val before = snapshot()
-        export(file)
-        rule.onNodeWithTag("snackbar").assertTextContains("Backup saved · 5 items", substring = true)
+        stubPicker(Intent.ACTION_CREATE_DOCUMENT, file)
+        rule.tapRoutine("export_backup")
+        rule.waitFor(hasText("Backup saved · 5 items"))
+        rule.waitUntil(5_000) { file.length() > 0 }
+        rule.waitGone(hasTestTag("snackbar"))
         val decoded = decodeBackup(file.readText()) as BackupResult.Ok
         assertEquals(5, decoded.items.size)
 
@@ -199,6 +206,7 @@ class BackupFlowTest {
         rule.tapRoutine("share_markdown")
         rule.waitFor(hasText("too long to share", substring = true))
         assertTrue(Intents.getIntents().none { it.action == Intent.ACTION_CHOOSER })
+        rule.waitGone(hasTestTag("snackbar"))
 
         // Saving the same huge list as a file still works.
         val file = testFile("huge.md").apply { delete() }

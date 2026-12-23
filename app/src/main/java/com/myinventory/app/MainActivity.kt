@@ -110,11 +110,11 @@ private fun AppRoot(vm: AppViewModel, share: (String, String) -> Boolean) {
     val busy by vm.busy.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    // Show first, then consume. Clearing first changed the effect's key and cancelled the snackbar at once (bug 4).
     LaunchedEffect(message) {
-        message?.let {
-            vm.consumeMessage()
-            snackbar.showSnackbar(it)
-        }
+        val m = message ?: return@LaunchedEffect
+        snackbar.showSnackbar(m.text)
+        vm.consumeMessage(m)
     }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val loaded = items ?: return Box(Modifier.fillMaxSize())

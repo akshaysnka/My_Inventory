@@ -28,6 +28,9 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** A parsed backup waiting for the user to confirm the replace. */
+/** The id makes two identical texts in a row still count as two messages. */
+data class UiMessage(val text: String, val id: Long = System.nanoTime())
+
 data class ImportPreview(
     val items: List<Item>,
     val reminders: List<Reminder>,
@@ -45,9 +48,9 @@ class AppViewModel(private val app: Application, private val repo: Repository) :
     private val _today = MutableStateFlow(LocalDate.now())
     val today: StateFlow<LocalDate> = _today.asStateFlow()
 
-    private val _message = MutableStateFlow<String?>(null)
+    private val _message = MutableStateFlow<UiMessage?>(null)
     /** One-off confirmation or error text, shown as a snackbar and then cleared. */
-    val message: StateFlow<String?> = _message.asStateFlow()
+    val message: StateFlow<UiMessage?> = _message.asStateFlow()
 
     private val _pendingImport = MutableStateFlow<ImportPreview?>(null)
     val pendingImport: StateFlow<ImportPreview?> = _pendingImport.asStateFlow()
@@ -75,8 +78,9 @@ class AppViewModel(private val app: Application, private val repo: Repository) :
     fun resetInventory() = launch { repo.resetInventory() }
     fun saveReminder(r: Reminder) = launch { repo.saveReminder(r) }
     fun deleteReminder(id: Long) = launch { repo.deleteReminder(id) }
-    fun consumeMessage() { _message.value = null }
-    fun showMessage(text: String) { _message.value = text }
+    /** Clears [shown] only if no newer message replaced it meanwhile. */
+    fun consumeMessage(shown: UiMessage) { _message.compareAndSet(shown, null) }
+    fun showMessage(text: String) { _message.value = UiMessage(text) }
 
     suspend fun markdown(): String = markdownReport(repo.allItems(), LocalDate.now())
 
@@ -84,12 +88,12 @@ class AppViewModel(private val app: Application, private val repo: Repository) :
         val text = encodeBackup(repo.allItems(), repo.allReminders(), LocalDateTime.now())
         Files.write(app, uri, text)
         val n = repo.allItems().size
-        _message.value = "Backup saved · $n item${if (n == 1) "" else "s"}"
+        showMessage("Backup saved · $n item${if (n == 1) "" else "s"}")
     }
 
     fun saveMarkdown(uri: Uri) = io("Couldn't save the Markdown file") {
         Files.write(app, uri, markdown())
-        _message.value = "Markdown saved"
+        showMessage("Markdown saved")
     }
 
     fun pickImport(uri: Uri) = io(null) {
@@ -114,8 +118,10 @@ class AppViewModel(private val app: Application, private val repo: Repository) :
         _pendingImport.value = null
         io("Import failed. Your list was not changed.") {
             repo.replaceAll(p.items, p.reminders)
-            _message.value = "Imported ${p.items.size} item${if (p.items.size == 1) "" else "s"} and " +
-                "${p.reminders.size} reminder${if (p.reminders.size == 1) "" else "s"}"
+            showMessage(
+                "Imported ${p.items.size} item${if (p.items.size == 1) "" else "s"} and " +
+                    "${p.reminders.size} reminder${if (p.reminders.size == 1) "" else "s"}",
+            )
         }
     }
 
@@ -129,7 +135,7 @@ class AppViewModel(private val app: Application, private val repo: Repository) :
         _busy.value = true
         viewModelScope.launch {
             try { block() } catch (e: Exception) {
-                if (failure != null) _message.value = failure else _importError.value = "Something went wrong reading that file."
+                if (failure != null) showMessage(failure) else _importError.value = "Something went wrong reading that file."
             } finally { _busy.value = false }
         }
     }

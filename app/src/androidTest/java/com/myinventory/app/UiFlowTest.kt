@@ -30,11 +30,13 @@ import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class UiFlowTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val awake = AwakeRule()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
     private val repo get() = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as InventoryApp).repository
 
     @Before fun resetData() {
+        keepScreenOn(rule)
         if (Build.VERSION.SDK_INT >= 33) {
             val i = InstrumentationRegistry.getInstrumentation()
             i.uiAutomation.grantRuntimePermission(i.targetContext.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
@@ -57,6 +59,8 @@ class UiFlowTest {
     private fun search(text: String) {
         rule.onNodeWithTag("search").performTextClearance()
         rule.onNodeWithTag("search").performTextInput(text)
+        // Let the keyboard finish closing; taps during its animation can land on moving UI.
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
         rule.waitForIdle()
     }
 
