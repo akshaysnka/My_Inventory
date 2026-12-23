@@ -22,9 +22,33 @@ real bugs and test flakiness aren't confused.
 | Taps right after a message missed | The snackbar covers the bottom of the screen for ~4 s (normal Android behaviour). | Tests wait for the snackbar to go away before the next tap. |
 | Occasional missed tab or Delete tap | Tapped while the keyboard was still closing and the layout was moving. Checked by hand on the 6a: the editor opens correctly with Delete and Save visible. | Tests close the keyboard and wait before tapping. |
 
+## Hands-on checks of the release build (Pixel 6a, Android 16)
+
+The minified release APK, using the real system file picker and share menu rather than test stubs.
+
+| Check | Result |
+|-------|--------|
+| Fresh install, default list, editor with quantity ("500 g left" shown) | Pass |
+| Export backup through the real picker into Downloads; file pulled to the laptop and parsed | Pass: 44 items, statuses, quantity, reminder |
+| Delete all, then Import backup from Downloads, confirm Replace | Pass: "Imported 44 items and 1 reminder", list identical |
+| Save Markdown file, pulled to the laptop | Pass |
+| Share as Markdown opens the real share menu with the text and "Copy text" | Pass |
+| Import a plain .txt that isn't a backup | Pass: "This isn't an Inventory backup file", list unchanged |
+| **Upgrade rehearsal:** v1.0 with changed statuses, a check date, a new item and a disabled reminder, then v1.1 installed over it with `adb install -r` | Pass: all 45 items and the reminder identical before and after |
+| v1.1 export from the upgraded app vs the screen-read copy of the v1.0 list | Identical |
+| Importing the screen-read copy (`tools/scrape_list.py` output) | Identical list restored |
+
+While doing these I also hit two of my own mistakes, neither an app bug. Mis-aimed scripted taps
+switched on the "Low" filter, which correctly showed "No items match". The first version of the
+screen-reading script read section headers wrongly while scrolling; it now checks its counts
+against the app's own header counts and stops if they differ.
+
 ## Test runs
 
 | Run | Device | Result |
 |-----|--------|--------|
 | Unit tests | Laptop (JVM) | 42/42 pass |
 | Device suite, after fixes, three consecutive runs | Pixel 6a, Android 16 | 36/36, 36/36, 36/36 |
+| Release build, hands-on checks above | Pixel 6a, Android 16 | all pass |
+
+**Open bugs: none.**
