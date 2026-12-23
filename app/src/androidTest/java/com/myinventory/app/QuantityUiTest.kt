@@ -1,6 +1,9 @@
 package com.myinventory.app
 
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -107,6 +110,15 @@ class QuantityUiTest {
         rule.onNodeWithTag("editor_save").performClick()
         rule.waitUntil(5_000) { runBlocking { testRepo.allItems().any { it.name == "Poha thick" } } }
         assertEquals(MAX_QUANTITY_LENGTH, item("Poha thick").quantity!!.length)
+    }
+
+    @Test fun keyboardDoneLeavesTheField() {
+        rule.onNodeWithTag("add_item").performClick()
+        rule.onNodeWithTag("editor_name").performTextInput("Arbi")
+        rule.onNodeWithTag("editor_name").assertIsFocused()
+        rule.onNodeWithTag("editor_name").performImeAction()
+        rule.waitForIdle()
+        rule.onNodeWithTag("editor_name").assertIsNotFocused()
     }
 
     @Test fun editingKeepsAndChangesQuantity() {

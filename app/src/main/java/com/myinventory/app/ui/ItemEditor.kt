@@ -32,7 +32,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
@@ -76,7 +81,23 @@ fun ItemEditor(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 20.dp)
                 .navigationBarsPadding().imePadding(),
         ) {
-            Text(if (isNew) "Add item" else "Edit item", style = MaterialTheme.typography.titleMedium)
+            // Read these inside the sheet: it is its own window with its own focus. Read outside, they
+            // pointed at the main screen and the keyboard's ✓ did nothing (bug 6).
+            val focusManager = LocalFocusManager.current
+            val keyboard = LocalSoftwareKeyboardController.current
+            fun hideKeyboard() { keyboard?.hide(); focusManager.clearFocus() }
+            // Save sits in the header so the keyboard can never cover it (bug 6).
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (isNew) "Add item" else "Edit item", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Button(
+                    onClick = {
+                        onSave(initial.copy(name = name.trim(), location = location, status = status, checkDate = checkDate, quantity = quantity))
+                    },
+                    enabled = name.isNotBlank(),
+                    modifier = Modifier.testTag("editor_save"),
+                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Text, contentColor = Palette.Black),
+                ) { Text("Save") }
+            }
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(
                 value = name,
@@ -84,7 +105,8 @@ fun ItemEditor(
                 modifier = Modifier.fillMaxWidth().testTag("editor_name"),
                 placeholder = { Text("Name", color = Palette.TextFaint) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { hideKeyboard() }),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedBorderColor = Palette.Divider,
@@ -112,6 +134,8 @@ fun ItemEditor(
                 modifier = Modifier.fillMaxWidth().testTag("editor_quantity"),
                 placeholder = { Text(if (status == Status.OUT) "Nothing left (Out)" else "e.g. 500 g, 2 packets, half tub", color = Palette.TextFaint) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { hideKeyboard() }),
                 supportingText = { Text("Cleared when marked Out or bought.", color = Palette.TextFaint) },
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -138,14 +162,6 @@ fun ItemEditor(
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onDismiss) { Text("Cancel", color = Palette.TextDim) }
-                Button(
-                    onClick = {
-                        onSave(initial.copy(name = name.trim(), location = location, status = status, checkDate = checkDate, quantity = quantity))
-                    },
-                    enabled = name.isNotBlank(),
-                    modifier = Modifier.testTag("editor_save"),
-                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Text, contentColor = Palette.Black),
-                ) { Text("Save") }
             }
         }
     }
