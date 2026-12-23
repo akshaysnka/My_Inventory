@@ -4,6 +4,7 @@ import com.myinventory.app.domain.DEFAULT_ITEMS
 import com.myinventory.app.domain.Item
 import com.myinventory.app.domain.Reminder
 import com.myinventory.app.domain.Status
+import com.myinventory.app.domain.normalized
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -23,14 +24,24 @@ class Repository(
     suspend fun allItems(): List<Item> = itemDao.getAll().map { it.toDomain() }
     suspend fun reminder(id: Long): Reminder? = reminderDao.get(id)?.toDomain()
 
-    suspend fun setStatus(id: Long, status: Status) = itemDao.setStatus(id, status.name, now())
+    /** Marking an item Out means nothing is left, so any quantity note is cleared. */
+    suspend fun setStatus(id: Long, status: Status) =
+        if (status == Status.OUT) itemDao.setStatusClearingQuantity(id, status.name, now())
+        else itemDao.setStatus(id, status.name, now())
+
+    /** Bought: back to Enough, and the old "quantity left" no longer applies. */
+    suspend fun markBought(id: Long) = itemDao.setStatusClearingQuantity(id, Status.ENOUGH.name, now())
+
     suspend fun markAllBought() =
-        itemDao.setStatusWhere(listOf(Status.LOW.name, Status.OUT.name), Status.ENOUGH.name, now())
+        itemDao.setStatusWhereClearingQuantity(listOf(Status.LOW.name, Status.OUT.name), Status.ENOUGH.name, now())
     suspend fun setCheckDate(id: Long, date: LocalDate?) = itemDao.setCheckDate(id, date?.toString(), now())
 
     /** Inserts when id == 0, otherwise updates. Returns the item id. */
-    suspend fun saveItem(item: Item): Long =
-        if (item.id == 0L) itemDao.insert(item.toEntity(now())) else item.id.also { itemDao.update(item.toEntity(now())) }
+    suspend fun saveItem(item: Item): Long {
+        val clean = item.normalized()
+        require(clean.name.isNotEmpty()) { "Item name is empty" }
+        return if (clean.id == 0L) itemDao.insert(clean.toEntity(now())) else clean.id.also { itemDao.update(clean.toEntity(now())) }
+    }
 
     suspend fun deleteItem(id: Long) = itemDao.delete(id)
 
@@ -39,6 +50,19 @@ class Repository(
     suspend fun resetInventory() = db.withTransaction {
         itemDao.deleteAll()
         itemDao.insertAll(DEFAULT_ITEMS.map { it.toEntity(now()) })
+    }
+
+    suspend fun allReminders(): List<Reminder> = reminderDao.getAll().map { it.toDomain() }
+
+    /** Import: swap the whole list and all reminders in one transaction, then reschedule alarms. */
+    suspend fun replaceAll(items: List<Item>, reminders: List<Reminder>) {
+        db.withTransaction {
+            itemDao.deleteAll()
+            itemDao.insertAll(items.map { it.normalized().copy(id = 0).toEntity(now()) })
+            reminderDao.deleteAll()
+            reminders.forEach { reminderDao.insert(it.copy(id = 0).toEntity()) }
+        }
+        rescheduleAll()
     }
 
     suspend fun saveReminder(reminder: Reminder): Long {
