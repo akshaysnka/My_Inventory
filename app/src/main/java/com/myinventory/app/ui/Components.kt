@@ -35,8 +35,7 @@ import com.myinventory.app.ui.theme.color
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private val shortDate = DateTimeFormatter.ofPattern("d MMM")
-fun LocalDate.short(): String = format(shortDate)
+fun LocalDate.short(today: LocalDate = LocalDate.now()): String = com.myinventory.app.domain.displayDate(this, today)
 
 @Composable
 fun Dot(color: Color, filled: Boolean = true, size: Int = 10) {

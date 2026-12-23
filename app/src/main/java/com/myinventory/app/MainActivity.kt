@@ -26,7 +26,15 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.myinventory.app.ui.BackupSection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -74,25 +82,51 @@ class MainActivity : ComponentActivity() {
         vm.refresh()
     }
 
-    private fun share(text: String) {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-        startActivity(Intent.createChooser(send, "Share shopping list"))
+    /** Returns false when the text is too big to hand to another app (Android caps intents near 1 MB). */
+    private fun share(text: String, title: String): Boolean {
+        if (text.length > MAX_SHARE_CHARS) return false
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+            .putExtra(Intent.EXTRA_SUBJECT, title)
+        return runCatching { startActivity(Intent.createChooser(send, title)) }.isSuccess
+    }
+
+    companion object {
+        /** Intent extras travel as UTF-16, so 200k characters is about 400 KB, safely under the limit. */
+        const val MAX_SHARE_CHARS = 200_000
     }
 }
 
 private enum class Tab(val label: String) { INVENTORY("Inventory"), SHOPPING("Shopping"), ROUTINE("Routine") }
 
 @Composable
-private fun AppRoot(vm: AppViewModel, share: (String) -> Unit) {
+private fun AppRoot(vm: AppViewModel, share: (String, String) -> Boolean) {
     val items by vm.items.collectAsStateWithLifecycle()
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    val pendingImport by vm.pendingImport.collectAsStateWithLifecycle()
+    val importError by vm.importError.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    // Show first, then consume. Clearing first changed the effect's key and cancelled the snackbar at once (bug 4).
+    LaunchedEffect(message) {
+        val m = message ?: return@LaunchedEffect
+        snackbar.showSnackbar(m.text)
+        vm.consumeMessage(m)
+    }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val loaded = items ?: return Box(Modifier.fillMaxSize())
     val toBuy = shoppingList(loaded).size
 
     Scaffold(
         containerColor = Palette.Black,
+        snackbarHost = {
+            SnackbarHost(snackbar) { data ->
+                Snackbar(data, containerColor = Palette.SurfaceHigh, contentColor = Palette.Text, modifier = Modifier.testTag("snackbar"))
+            }
+        },
         bottomBar = {
             HorizontalDivider(thickness = 0.5.dp, color = Palette.Divider)
             NavigationBar(containerColor = Palette.Black, tonalElevation = 0.dp) {
@@ -137,7 +171,9 @@ private fun AppRoot(vm: AppViewModel, share: (String) -> Unit) {
                     items = loaded,
                     onBought = vm::markBought,
                     onAllBought = vm::markAllBought,
-                    onShare = { share(shareText(loaded)) },
+                    onShare = {
+                        if (!share(shareText(loaded), "Share shopping list")) vm.showMessage("Couldn't open the share menu.")
+                    },
                 )
                 Tab.ROUTINE -> RoutineScreen(
                     reminders = reminders,
@@ -146,6 +182,29 @@ private fun AppRoot(vm: AppViewModel, share: (String) -> Unit) {
                     onSaveReminder = vm::saveReminder,
                     onDeleteReminder = vm::deleteReminder,
                     onResetInventory = vm::resetInventory,
+                    backupSection = {
+                        BackupSection(
+                            busy = busy,
+                            today = today,
+                            itemCount = loaded.size,
+                            reminderCount = reminders.size,
+                            pendingImport = pendingImport,
+                            importError = importError,
+                            onExport = vm::exportBackup,
+                            onPickImport = vm::pickImport,
+                            onConfirmImport = vm::confirmImport,
+                            onCancelImport = vm::cancelImport,
+                            onDismissError = vm::dismissImportError,
+                            onShareMarkdown = {
+                                scope.launch {
+                                    if (!share(vm.markdown(), "Grocery inventory (Markdown)")) {
+                                        vm.showMessage("Your list is too long to share directly. Use Save Markdown file instead.")
+                                    }
+                                }
+                            },
+                            onSaveMarkdown = vm::saveMarkdown,
+                        )
+                    },
                 )
             }
         }

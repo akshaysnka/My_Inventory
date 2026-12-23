@@ -3,6 +3,7 @@ package com.myinventory.app.data
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -31,6 +32,8 @@ data class ItemEntity(
     val status: String,
     val checkDate: String?,
     val updatedAt: Long,
+    /** Added in database version 2. */
+    val quantity: String? = null,
 )
 
 @Entity(tableName = "reminders")
@@ -51,11 +54,12 @@ fun ItemEntity.toDomain() = Item(
     status = runCatching { Status.valueOf(status) }.getOrDefault(Status.ENOUGH),
     checkDate = checkDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     updatedAt = updatedAt,
+    quantity = quantity,
 )
 
 fun Item.toEntity(now: Long = System.currentTimeMillis()) = ItemEntity(
     id = id, name = name.trim(), location = location.name, status = status.name,
-    checkDate = checkDate?.toString(), updatedAt = now,
+    checkDate = checkDate?.toString(), updatedAt = now, quantity = quantity,
 )
 
 fun daysToMask(days: Set<DayOfWeek>) = days.fold(0) { acc, d -> acc or (1 shl (d.value - 1)) }
@@ -82,8 +86,11 @@ interface ItemDao {
     @Query("UPDATE items SET status = :status, updatedAt = :now WHERE id = :id")
     suspend fun setStatus(id: Long, status: String, now: Long)
 
-    @Query("UPDATE items SET status = :status, updatedAt = :now WHERE status IN (:from)")
-    suspend fun setStatusWhere(from: List<String>, status: String, now: Long)
+    @Query("UPDATE items SET status = :status, quantity = NULL, updatedAt = :now WHERE id = :id")
+    suspend fun setStatusClearingQuantity(id: Long, status: String, now: Long)
+
+    @Query("UPDATE items SET status = :status, quantity = NULL, updatedAt = :now WHERE status IN (:from)")
+    suspend fun setStatusWhereClearingQuantity(from: List<String>, status: String, now: Long)
 
     @Query("UPDATE items SET checkDate = :date, updatedAt = :now WHERE id = :id")
     suspend fun setCheckDate(id: Long, date: String?, now: Long)
@@ -116,7 +123,12 @@ interface ReminderDao {
     suspend fun deleteAll()
 }
 
-@Database(entities = [ItemEntity::class, ReminderEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [ItemEntity::class, ReminderEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun items(): ItemDao
     abstract fun reminders(): ReminderDao

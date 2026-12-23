@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -164,19 +165,26 @@ private fun SearchField(value: String, onChange: (String) -> Unit) {
 @Composable
 private fun ItemRow(item: Item, today: LocalDate, onOpen: () -> Unit, onStatus: (Status) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp).height(56.dp).testTag("row_${item.id}"),
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp).heightIn(min = 56.dp).testTag("row_${item.id}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
             Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpen).padding(vertical = 6.dp),
         ) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            item.checkDate?.let { d ->
-                val due = isCheckDue(item, today)
+            val due = isCheckDue(item, today)
+            val details = listOfNotNull(
+                item.quantity?.let { "$it left" },
+                item.checkDate?.let { d -> if (due) "Check due · ${d.short(today)}" else "Check ${d.short(today)}" },
+            )
+            if (details.isNotEmpty()) {
                 Text(
-                    if (due) "Check due · ${d.short()}" else "Check ${d.short()}",
+                    details.joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (due) Palette.Amber else Palette.TextFaint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("details_${item.id}"),
                 )
             }
         }
@@ -199,7 +207,7 @@ private fun AttentionRow(item: Item, today: LocalDate, onOpen: () -> Unit, onChe
             Text(
                 buildList {
                     if (item.status == Status.USE_FIRST) add("Use first")
-                    if (due) add("Check due ${item.checkDate!!.short()}")
+                    if (due) add("Check due ${item.checkDate!!.short(today)}")
                 }.joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Palette.TextDim,

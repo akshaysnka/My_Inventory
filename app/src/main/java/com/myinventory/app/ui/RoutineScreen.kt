@@ -80,6 +80,7 @@ fun RoutineScreen(
     onSaveReminder: (Reminder) -> Unit,
     onDeleteReminder: (Long) -> Unit,
     onResetInventory: () -> Unit,
+    backupSection: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
     var editing by remember { mutableStateOf<Reminder?>(null) }
@@ -182,12 +183,14 @@ fun RoutineScreen(
             }
         }
 
-        SectionLabel("Data")
+        SectionLabel("Backup & export")
         Text(
-            "Everything is stored only on this phone. Nothing syncs or leaves the device.",
+            "Your list lives only on this phone and never syncs. Export a backup before reinstalling or switching phones.",
             Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             style = MaterialTheme.typography.bodyMedium, color = Palette.TextFaint,
         )
+        backupSection()
+        SectionLabel("Danger zone")
         TextButton(onClick = { confirmReset = true }, modifier = Modifier.padding(start = 8.dp).testTag("reset")) {
             Text("Reset groceries to defaults", color = Palette.Red)
         }

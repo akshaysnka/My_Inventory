@@ -82,7 +82,14 @@ fun ShoppingScreen(
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(item.name, style = MaterialTheme.typography.bodyLarge)
-                            Text(item.status.label, style = MaterialTheme.typography.bodyMedium, color = Palette.TextFaint)
+                            Text(
+                                item.status.label + (item.quantity?.let { " · $it left" } ?: ""),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Palette.TextFaint,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.testTag("shop_details_${item.id}"),
+                            )
                         }
                         OutlinedButton(
                             onClick = { onBought(item.id) },

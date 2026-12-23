@@ -7,3 +7,6 @@ local.properties
 # Built APKs are kept in releases/ on this machine, not in git (rebuild any version from its tag)
 releases/
 *.apk
+
+# Personal list backups pulled from the phone. The repo is public: never commit these.
+backups/

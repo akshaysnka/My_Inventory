@@ -54,7 +54,10 @@ fun shareText(items: List<Item>): String {
     val list = shoppingList(items)
     if (list.isEmpty()) return "Shopping list\n\nNothing to buy"
     val body = list.groupBy { it.location }.entries.joinToString("\n\n") { (loc, its) ->
-        loc.label + "\n" + its.joinToString("\n") { "• ${it.name} (${it.status.label.lowercase()})" }
+        loc.label + "\n" + its.joinToString("\n") { item ->
+            val qty = item.quantity?.let { ", $it left" } ?: ""
+            "• ${item.name} (${item.status.label.lowercase()}$qty)"
+        }
     }
     return "Shopping list\n\n$body"
 }
@@ -69,3 +72,35 @@ fun groupByLocation(items: List<Item>): List<Pair<Location, List<Item>>> =
     Location.entries.mapNotNull { loc ->
         items.filter { it.location == loc }.sortedBy { it.name.lowercase() }.takeIf { it.isNotEmpty() }?.let { loc to it }
     }
+
+private val DAY_MONTH = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH)
+private val DAY_MONTH_YEAR = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.ENGLISH)
+
+/** "1 Aug" this year, "1 Aug 2027" otherwise, so dates in other years can't be mistaken for this year's (bug 5). */
+fun displayDate(date: LocalDate, today: LocalDate): String =
+    date.format(if (date.year == today.year) DAY_MONTH else DAY_MONTH_YEAR)
+
+/** v1.0 had no limit; 100 keeps any realistic existing name intact through edit and import. */
+const val MAX_NAME_LENGTH = 100
+const val MAX_QUANTITY_LENGTH = 40
+
+private val WHITESPACE = Regex("\\s+")
+
+/** Cuts [s] to at most [max] characters without splitting an emoji. */
+fun capCodePoints(s: String, max: Int): String =
+    if (s.codePointCount(0, s.length) <= max) s else s.substring(0, s.offsetByCodePoints(0, max))
+
+/** Trims, collapses whitespace (including pasted newlines) and caps length without splitting an emoji. */
+private fun clean(raw: String?, max: Int): String? {
+    val s = raw?.replace(WHITESPACE, " ")?.trim().orEmpty()
+    if (s.isEmpty()) return null
+    return capCodePoints(s, max).trim()
+}
+
+fun normalizeQuantity(raw: String?): String? = clean(raw, MAX_QUANTITY_LENGTH)
+
+/** The form every item is stored in. An Out item has nothing left, so its quantity is dropped. */
+fun Item.normalized(): Item = copy(
+    name = clean(name, MAX_NAME_LENGTH).orEmpty(),
+    quantity = if (status == Status.OUT) null else normalizeQuantity(quantity),
+)

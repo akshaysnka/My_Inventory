@@ -78,6 +78,46 @@ class DbTest {
         assertEquals(1, repo.reminders.first().size)
     }
 
+    @Test fun quantityRules() = runBlocking {
+        val id = repo.saveItem(Item(name = "Atta", location = Location.PANTRY, status = Status.LOW, quantity = "  2 kg "))
+        fun qty() = runBlocking { repo.allItems().first { it.id == id }.quantity }
+        assertEquals("2 kg", qty())
+        repo.setStatus(id, Status.USE_FIRST); assertEquals("2 kg", qty())
+        repo.setStatus(id, Status.ENOUGH); assertEquals("2 kg", qty())
+        repo.setStatus(id, Status.OUT); assertNull(qty())
+
+        repo.saveItem(repo.allItems().first { it.id == id }.copy(status = Status.LOW, quantity = "1 kg"))
+        repo.markBought(id); assertNull(qty())
+        assertEquals(Status.ENOUGH, repo.allItems().first { it.id == id }.status)
+
+        repo.saveItem(repo.allItems().first { it.id == id }.copy(status = Status.LOW, quantity = "1 kg"))
+        repo.markAllBought(); assertNull(qty())
+
+        repo.saveItem(repo.allItems().first { it.id == id }.copy(status = Status.OUT, quantity = "should drop"))
+        assertNull(qty())
+    }
+
+    @Test fun replaceAllSwapsItemsAndReminders() = runBlocking {
+        val items = listOf(
+            Item(id = 999, name = "Only", location = Location.FREEZER, status = Status.LOW, quantity = "1 bag"),
+            Item(name = "Only", location = Location.FREEZER),
+        )
+        val reminders = listOf(Reminder(id = 55, label = "New", days = setOf(DayOfWeek.FRIDAY), hour = 6, minute = 45))
+        repo.replaceAll(items, reminders)
+        val now = repo.items.first()
+        assertEquals(2, now.size)
+        assertEquals("1 bag", now.first { it.status == Status.LOW }.quantity)
+        assertEquals(listOf("New"), repo.reminders.first().map { it.label })
+        assertEquals(listOf("New"), scheduled.last().map { it.label })
+    }
+
+    @Test fun saveItemRejectsBlankName() = runBlocking {
+        val before = repo.allItems().size
+        val result = runCatching { repo.saveItem(Item(name = "   ", location = Location.PANTRY)) }
+        assertTrue(result.isFailure)
+        assertEquals(before, repo.allItems().size)
+    }
+
     @Test fun reminderCrudReschedules() = runBlocking {
         val id = repo.saveReminder(Reminder(label = "Prep", days = setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY), hour = 19, minute = 15))
         val saved = repo.reminder(id)!!

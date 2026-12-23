@@ -1,7 +1,15 @@
 # Inventory
 
 Personal Android grocery tracker: Enough / Low / Out / Use first, auto shopping list,
-check dates and custom reminders. Kotlin + Jetpack Compose + Room. Design: `docs/superpowers/specs/`.
+check dates, optional "quantity left", custom reminders, JSON backup/restore and a Markdown
+export for AI tools. Kotlin + Jetpack Compose + Room. Design: `docs/superpowers/specs/`.
+Bug log: `docs/bugs.md`. Ideas not built yet: `docs/suggestions.md`.
+
+## Backing up before an update
+
+Routine tab → **Backup & export → Export backup** saves `inventory-backup-<date>.json`
+(items, statuses, quantities, check dates, reminders). **Import backup** loads it back and
+replaces the current list after a confirmation. Do this before any risky update.
 
 ## Two apps on the phone
 

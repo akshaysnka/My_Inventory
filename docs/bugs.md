@@ -1,0 +1,62 @@
+# Bug log: v1.1 (export, import, Markdown, quantity)
+
+Every bug found while building and testing v1.1, how it was found, and the fix.
+Status is **Fixed** only once the fix has been re-tested.
+
+| # | Found by | Bug | Impact | Fix | Status |
+|---|----------|-----|--------|-----|--------|
+| 1 | Code review while writing import | Reading the backup file used `InputStream.readNBytes`, which only exists on Android 13+. | Import would crash on Android 8–12 phones. | Replaced with a manual chunked read loop that also enforces the 5 MB limit. | Fixed (import tests pass) |
+| 2 | Edge-case review | New 60-character name limit. v1.0 had no limit, so importing or editing an item with a longer name would silently cut it. | Data loss on restore for unusually long names. | Raised the limit to 100 characters for both typing and import. | Fixed (unit tests pass) |
+| 3 | Edge-case review | "Share as Markdown" passes the whole document to the share sheet. Android caps that at about 1 MB. | A very large list (thousands of items) could crash the app when shared. | Lists over 200,000 characters show "too long to share directly, use Save Markdown file"; share errors are caught. | Fixed (4,000-item device test passes) |
+| 4 | Device tests, Pixel 6a | Confirmation messages ("Backup saved", "Imported 5 items", "too long to share") never appeared. The app cleared the message before showing it, which restarted the screen effect and cancelled the snackbar instantly. | You'd get no feedback that an export or import worked. | Show the snackbar first, then clear only that message. Messages carry an id so the same text twice still shows. | Fixed (backup tests pass 4 runs in a row) |
+| 5 | Upgrading the Pixel 9a: the screen-read copy of the list disagreed with the real export | Check dates showed only day and month ("Check 1 Aug"), so dates in 2027 and 2028 looked like this year's. Present since v1.0. | A far-off or mistyped check date can't be told apart from one this year. | Dates outside the current year now show the year ("Check 1 Aug 2028"), in the list, the attention section and the editor. | Fixed (unit test passes) |
+| 6 | Device tests on the Pixel 9a (8 failures), then reproduced by hand | In the Add/Edit item sheet, once the keyboard opens the sheet fills the screen and **Save and Cancel are hidden behind the keyboard**. The keyboard's ✓ key did nothing either: the code read the focus and keyboard handles from the main screen instead of the sheet's own window. Showed on the 9a, not on the 6a. | Adding an item meant closing the keyboard or scrolling just to find Save. | Save moved into the sheet header next to the title, where the keyboard can't cover it. ✓ now closes the keyboard (handles read inside the sheet). New test `keyboardDoneLeavesTheField`. | Fixed (real ✓ key checked on the 9a) |
+
+## Test-harness problems (not app bugs)
+
+Found while running the device suite on the Pixel 6a. Fixed in the tests only, and listed so
+real bugs and test flakiness aren't confused.
+
+| Problem | Cause | Fix |
+|---------|-------|-----|
+| 18 of 36 tests failed in one run | The 6a's screen turns off after 60 s. Automated taps don't count as activity, so the screen slept mid-run and the app went to the background. | Tests wake the phone before each test and keep the screen on while the app is open (test-only). |
+| Quantity text not found | Text inside a tappable row is merged into the row in Compose's default semantics tree. | Tests search the unmerged tree. |
+| Taps right after a message missed | The snackbar covers the bottom of the screen for ~4 s (normal Android behaviour). | Tests wait for the snackbar to go away before the next tap. |
+| Occasional missed tab or Delete tap | Tapped while the keyboard was still closing and the layout was moving. Checked by hand on the 6a: the editor opens correctly with Delete and Save visible. | Tests close the keyboard and wait before tapping. |
+
+## Hands-on checks of the release build (Pixel 6a, Android 16)
+
+The minified release APK, using the real system file picker and share menu rather than test stubs.
+
+| Check | Result |
+|-------|--------|
+| Fresh install, default list, editor with quantity ("500 g left" shown) | Pass |
+| Export backup through the real picker into Downloads; file pulled to the laptop and parsed | Pass: 44 items, statuses, quantity, reminder |
+| Delete all, then Import backup from Downloads, confirm Replace | Pass: "Imported 44 items and 1 reminder", list identical |
+| Save Markdown file, pulled to the laptop | Pass |
+| Share as Markdown opens the real share menu with the text and "Copy text" | Pass |
+| Import a plain .txt that isn't a backup | Pass: "This isn't an Inventory backup file", list unchanged |
+| **Upgrade rehearsal:** v1.0 with changed statuses, a check date, a new item and a disabled reminder, then v1.1 installed over it with `adb install -r` | Pass: all 45 items and the reminder identical before and after |
+| v1.1 export from the upgraded app vs the screen-read copy of the v1.0 list | Identical |
+| Importing the screen-read copy (`tools/scrape_list.py` output) | Identical list restored |
+
+While doing these I also hit two of my own mistakes, neither an app bug. Mis-aimed scripted taps
+switched on the "Low" filter, which correctly showed "No items match". The first version of the
+screen-reading script read section headers wrongly while scrolling; it now checks its counts
+against the app's own header counts and stops if they differ.
+
+## Test runs
+
+| Run | Device | Result |
+|-----|--------|--------|
+| Unit tests | Laptop (JVM) | 36/36 pass (earlier written here as 42, which was a miscount); 37/37 after bug 5 |
+| Device suite, after fixes, three consecutive runs | Pixel 6a, Android 16 | 36/36, 36/36, 36/36 |
+| Release build, hands-on checks above | Pixel 6a, Android 16 | all pass |
+
+| Device suite after bug 5, first run on the Pixel 9a (Android 17) | Pixel 9a | 28/36: the 8 failures were bug 6 |
+| Final code, three consecutive runs (37 tests incl. new keyboard test) | Pixel 9a, Android 17 | 37/37, 37/37, 37/37 |
+| Final unit tests | Laptop (JVM) | 37/37 |
+| Final release installed over your list with `adb install -r` | Pixel 9a | 40 items + 2 reminders identical to the export; years shown |
+
+**Open bugs: none.** The final build's device tests ran on the Pixel 9a. The 6a passed the
+earlier build; bugs 5 and 6 were fixed after it was unplugged.

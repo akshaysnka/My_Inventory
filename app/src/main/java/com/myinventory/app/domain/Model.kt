@@ -24,6 +24,8 @@ data class Item(
     val status: Status = Status.ENOUGH,
     val checkDate: LocalDate? = null,
     val updatedAt: Long = 0,
+    /** Optional free-text amount left, e.g. "500 g" or "2 packets". Cleared when marked Out or bought. */
+    val quantity: String? = null,
 )
 
 data class Reminder(
