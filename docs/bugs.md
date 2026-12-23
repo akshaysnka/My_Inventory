@@ -54,3 +54,9 @@ against the app's own header counts and stops if they differ.
 | Release build, hands-on checks above | Pixel 6a, Android 16 | all pass |
 
 | Device suite after bug 5, first run on the Pixel 9a (Android 17) | Pixel 9a | 28/36: the 8 failures were bug 6 |
+| Final code, three consecutive runs (37 tests incl. new keyboard test) | Pixel 9a, Android 17 | 37/37, 37/37, 37/37 |
+| Final unit tests | Laptop (JVM) | 37/37 |
+| Final release installed over your list with `adb install -r` | Pixel 9a | 40 items + 2 reminders identical to the export; years shown |
+
+**Open bugs: none.** The final build's device tests ran on the Pixel 9a. The 6a passed the
+earlier build; bugs 5 and 6 were fixed after it was unplugged.
