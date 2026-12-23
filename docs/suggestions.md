@@ -43,6 +43,6 @@ listed roughly by how useful they'd be for your routine.
     left out so far, because it adds accounts and conflict handling.
 
 ## Polish
-17. **Accessibility pass.** TalkBack labels for the status dots read as "Beans, Enough, selected";
-    worth checking with TalkBack and adding larger touch targets as an option.
+17. **Accessibility pass.** Check with TalkBack that each status dot is announced clearly (e.g.
+    "Beans, Enough, selected"), and offer larger touch targets as an option. Not tested yet.
 18. **Light theme toggle** for outdoor use in bright sunlight, while keeping the black theme as default.
