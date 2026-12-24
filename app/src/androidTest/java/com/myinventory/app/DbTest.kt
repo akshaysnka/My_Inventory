@@ -34,18 +34,28 @@ class DbTest {
         repo = Repository(db) { scheduled += it }
     }
 
+    /** Most tests here work on the sample groceries; a new install has none (see the first test). */
+    private suspend fun loadSamples() = repo.resetInventory()
+
     @After fun tearDown() = db.close()
 
-    @Test fun seedsDefaultGroceriesAndSundayReminder() = runBlocking {
-        val items = repo.items.first()
-        assertEquals(DEFAULT_ITEMS.size, items.size)
-        assertTrue(items.all { it.status == Status.ENOUGH })
+    @Test fun newInstallStartsEmptyWithSundayReminder() = runBlocking {
+        assertTrue(repo.items.first().isEmpty())
         val reminders = repo.reminders.first()
         assertEquals(1, reminders.size)
         assertEquals(setOf(DayOfWeek.SUNDAY), reminders[0].days)
     }
 
+    @Test fun sampleListLoadsAllEnough() = runBlocking {
+        loadSamples()
+        val items = repo.items.first()
+        assertEquals(DEFAULT_ITEMS.size, items.size)
+        assertTrue(items.all { it.status == Status.ENOUGH })
+        assertEquals(1, repo.reminders.first().size)
+    }
+
     @Test fun statusCheckDateAndBoughtRoundTrip() = runBlocking {
+        loadSamples()
         val dal = repo.items.first().first { it.name == "Toor dal" }
         repo.setStatus(dal.id, Status.OUT)
         repo.setCheckDate(dal.id, LocalDate.of(2026, 12, 20))
@@ -73,6 +83,7 @@ class DbTest {
     }
 
     @Test fun deleteAllItemsKeepsReminders() = runBlocking {
+        loadSamples()
         repo.deleteAllItems()
         assertTrue(repo.items.first().isEmpty())
         assertEquals(1, repo.reminders.first().size)

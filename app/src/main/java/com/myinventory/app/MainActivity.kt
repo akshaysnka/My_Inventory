@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
 import com.myinventory.app.ui.BackupSection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -44,10 +45,12 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.myinventory.app.domain.FirstRun
 import com.myinventory.app.domain.shareText
 import com.myinventory.app.domain.shoppingList
 import com.myinventory.app.ui.AppViewModel
 import com.myinventory.app.ui.InventoryScreen
+import com.myinventory.app.ui.QuickStart
 import com.myinventory.app.ui.RoutineScreen
 import com.myinventory.app.ui.ShoppingScreen
 import com.myinventory.app.ui.theme.InventoryTheme
@@ -55,6 +58,11 @@ import com.myinventory.app.ui.theme.Palette
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels { AppViewModel.Factory }
+    private val prefs by lazy { getSharedPreferences(FirstRun.PREFS, MODE_PRIVATE) }
+
+    /** null = hidden; true = first-run guide (with "Don't show this again"); false = opened from Routine. */
+    private var quickStart by mutableStateOf<Boolean?>(null)
+    private var closedThisLaunch = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -62,14 +70,38 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Palette.Black.toArgb()),
         )
         super.onCreate(savedInstanceState)
-        setContent { InventoryTheme { AppRoot(vm, ::share) } }
+        closedThisLaunch = savedInstanceState?.getBoolean(STATE_QUICK_START_CLOSED) == true
+        if (!prefs.getBoolean(FirstRun.KEY_QUICK_START_DONE, true) && !closedThisLaunch) quickStart = true
+        if (savedInstanceState?.getBoolean(STATE_QUICK_START_FROM_ROUTINE) == true) quickStart = false
+        setContent {
+            InventoryTheme {
+                Box(Modifier.fillMaxSize()) {
+                    AppRoot(vm, ::share, onShowQuickStart = { quickStart = false })
+                    quickStart?.let { firstRun -> QuickStart(askToHide = firstRun, onClose = ::closeQuickStart) }
+                }
+            }
+        }
+        // Asked after the guide instead, so the two don't appear on top of each other.
+        if (quickStart == null) askForNotificationsOnce()
+    }
+
+    private fun closeQuickStart(dontShowAgain: Boolean) {
+        if (dontShowAgain) prefs.edit().putBoolean(FirstRun.KEY_QUICK_START_DONE, true).apply()
+        quickStart = null
+        closedThisLaunch = true
         askForNotificationsOnce()
     }
 
-    /** The default Sunday reminder is on, so ask for notification permission once on first launch. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // Rotating the phone mustn't bring back a guide that was just closed.
+        outState.putBoolean(STATE_QUICK_START_CLOSED, closedThisLaunch)
+        outState.putBoolean(STATE_QUICK_START_FROM_ROUTINE, quickStart == false)
+    }
+
+    /** The default Sunday reminder is on, so ask for notification permission once, after the first launch's guide. */
     private fun askForNotificationsOnce() {
         if (Build.VERSION.SDK_INT < 33) return
-        val prefs = getSharedPreferences("app", MODE_PRIVATE)
         if (prefs.getBoolean("asked_notifications", false)) return
         prefs.edit().putBoolean("asked_notifications", true).apply()
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -94,13 +126,15 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Intent extras travel as UTF-16, so 200k characters is about 400 KB, safely under the limit. */
         const val MAX_SHARE_CHARS = 200_000
+        private const val STATE_QUICK_START_CLOSED = "quick_start_closed"
+        private const val STATE_QUICK_START_FROM_ROUTINE = "quick_start_from_routine"
     }
 }
 
 private enum class Tab(val label: String) { INVENTORY("Inventory"), SHOPPING("Shopping"), ROUTINE("Routine") }
 
 @Composable
-private fun AppRoot(vm: AppViewModel, share: (String, String) -> Boolean) {
+private fun AppRoot(vm: AppViewModel, share: (String, String) -> Boolean, onShowQuickStart: () -> Unit) {
     val items by vm.items.collectAsStateWithLifecycle()
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
@@ -182,6 +216,7 @@ private fun AppRoot(vm: AppViewModel, share: (String, String) -> Boolean) {
                     onSaveReminder = vm::saveReminder,
                     onDeleteReminder = vm::deleteReminder,
                     onResetInventory = vm::resetInventory,
+                    onShowQuickStart = onShowQuickStart,
                     backupSection = {
                         BackupSection(
                             busy = busy,

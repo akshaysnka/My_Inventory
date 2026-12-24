@@ -14,7 +14,6 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.myinventory.app.domain.DEFAULT_ITEMS
 import com.myinventory.app.domain.DEFAULT_REMINDER
 import com.myinventory.app.domain.Item
 import com.myinventory.app.domain.Location
@@ -135,18 +134,11 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         /** Seeds default groceries and the Sunday review reminder the first time the database is created. */
+        const val NAME = "inventory.db"
+
+        /** A new install starts with an empty list and the weekly review reminder. The sample groceries are opt-in. */
         val SEED = object : Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
-                val now = System.currentTimeMillis()
-                DEFAULT_ITEMS.forEach { item ->
-                    db.insert("items", SQLiteDatabase.CONFLICT_NONE, ContentValues().apply {
-                        put("name", item.name)
-                        put("location", item.location.name)
-                        put("status", item.status.name)
-                        putNull("checkDate")
-                        put("updatedAt", now)
-                    })
-                }
                 val r = DEFAULT_REMINDER.toEntity()
                 db.insert("reminders", SQLiteDatabase.CONFLICT_NONE, ContentValues().apply {
                     put("label", r.label)
@@ -159,6 +151,6 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         fun build(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "inventory.db").addCallback(SEED).build()
+            Room.databaseBuilder(context, AppDatabase::class.java, NAME).addCallback(SEED).build()
     }
 }

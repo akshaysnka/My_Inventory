@@ -71,6 +71,7 @@ fun RoutineScreen(
     onSaveReminder: (Reminder) -> Unit,
     onDeleteReminder: (Long) -> Unit,
     onResetInventory: () -> Unit,
+    onShowQuickStart: () -> Unit = {},
     backupSection: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -166,6 +167,11 @@ fun RoutineScreen(
             if (i < ROUTINE.lastIndex) Hairline()
         }
 
+        SectionLabel("Help")
+        TextButton(onClick = onShowQuickStart, modifier = Modifier.padding(start = 8.dp).testTag("open_quick_start")) {
+            Text("Show the quick start guide", color = Palette.Text)
+        }
+
         SectionLabel("Backup & export")
         Text(
             "Your list lives only on this phone and never syncs. Export a backup before reinstalling or switching phones.",
@@ -175,7 +181,7 @@ fun RoutineScreen(
         backupSection()
         SectionLabel("Danger zone")
         TextButton(onClick = { confirmReset = true }, modifier = Modifier.padding(start = 8.dp).testTag("reset")) {
-            Text("Reset groceries to defaults", color = Palette.Red)
+            Text("Load sample grocery list", color = Palette.Red)
         }
         TextButton(
             onClick = { confirmDeleteAll = true },
@@ -202,7 +208,7 @@ fun RoutineScreen(
             text = {
                 Text(
                     "All $itemCount items will be permanently removed. Reminders are kept. " +
-                        "This can't be undone, but \"Reset groceries to defaults\" brings back the preloaded list.",
+                        "This can't be undone.",
                     color = Palette.TextDim,
                 )
             },
@@ -219,11 +225,16 @@ fun RoutineScreen(
         AlertDialog(
             onDismissRequest = { confirmReset = false },
             containerColor = Palette.Surface,
-            title = { Text("Reset groceries?") },
-            text = { Text("Your item list and statuses go back to the defaults. Reminders are kept.", color = Palette.TextDim) },
+            title = { Text("Load the sample list?") },
+            text = {
+                Text(
+                    "Your items are replaced with 44 common Indian groceries, all set to Enough. Reminders are kept.",
+                    color = Palette.TextDim,
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { onResetInventory(); confirmReset = false }, modifier = Modifier.testTag("confirm_reset")) {
-                    Text("Reset", color = Palette.Red)
+                    Text("Load", color = Palette.Red)
                 }
             },
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel", color = Palette.TextDim) } },

@@ -47,7 +47,11 @@ fun summary(items: List<Item>, today: LocalDate): String {
         if (useFirst > 0) add("$useFirst to use first")
         if (checks > 0) add("$checks check due")
     }
-    return if (parts.isEmpty()) "All stocked up" else parts.joinToString(" · ")
+    return when {
+        items.isEmpty() -> "No items yet"
+        parts.isEmpty() -> "All stocked up"
+        else -> parts.joinToString(" · ")
+    }
 }
 
 fun shareText(items: List<Item>): String {

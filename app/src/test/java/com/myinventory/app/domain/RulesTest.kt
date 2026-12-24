@@ -87,6 +87,7 @@ class RulesTest {
         )
         assertEquals("2 to buy · 1 to use first · 1 check due", summary(items, today))
         assertEquals("All stocked up", summary(listOf(item("Rice")), today))
+        assertEquals("No items yet", summary(emptyList(), today))
     }
 
     @Test fun shareTextGroupsByLocation() {

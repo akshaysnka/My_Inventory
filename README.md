@@ -24,18 +24,21 @@ A minimalist, offline grocery tracker for Android.
   write a list again. Keeping it up to date takes under a minute a day.
 - **Private:** works fully offline. No account, no ads, no internet permission.
 - **Get it:** [download the APK](https://github.com/akshaysnka/My_Inventory/releases/latest/download/Inventory.apk)
-  on an Android 8.0+ phone and install it. [Steps below](#install).
+  on an Android 8.0+ phone and install it. [Steps below](#install). It starts with an empty
+  list and a 30-second quick start guide.
 
 ## Screenshots
 
 <table>
   <tr>
-    <td align="center"><a href="docs/screenshots/inventory.png"><img src="docs/screenshots/inventory.png" width="200" alt="Inventory screen"></a></td>
-    <td align="center"><a href="docs/screenshots/shopping.png"><img src="docs/screenshots/shopping.png" width="200" alt="Shopping list"></a></td>
-    <td align="center"><a href="docs/screenshots/edit-item.png"><img src="docs/screenshots/edit-item.png" width="200" alt="Editing an item"></a></td>
-    <td align="center"><a href="docs/screenshots/routine.png"><img src="docs/screenshots/routine.png" width="200" alt="Routine and reminders"></a></td>
+    <td align="center"><a href="docs/screenshots/quick-start.png"><img src="docs/screenshots/quick-start.png" width="170" alt="Quick start guide"></a></td>
+    <td align="center"><a href="docs/screenshots/inventory.png"><img src="docs/screenshots/inventory.png" width="170" alt="Inventory screen"></a></td>
+    <td align="center"><a href="docs/screenshots/shopping.png"><img src="docs/screenshots/shopping.png" width="170" alt="Shopping list"></a></td>
+    <td align="center"><a href="docs/screenshots/edit-item.png"><img src="docs/screenshots/edit-item.png" width="170" alt="Editing an item"></a></td>
+    <td align="center"><a href="docs/screenshots/routine.png"><img src="docs/screenshots/routine.png" width="170" alt="Routine and reminders"></a></td>
   </tr>
   <tr>
+    <td align="center"><b>Quick start</b><br><sub>Shown once, on first launch</sub></td>
     <td align="center"><b>Inventory</b><br><sub>Everything, grouped by where it's kept</sub></td>
     <td align="center"><b>Shopping</b><br><sub>Built from your Low and Out items</sub></td>
     <td align="center"><b>Edit item</b><br><sub>Status, quantity left, check date</sub></td>
@@ -66,8 +69,9 @@ A minimalist, offline grocery tracker for Android.
   on a new phone or after reinstalling.
 - **Markdown export.** Share or save the whole list as Markdown to paste into notes or
   an AI chat ("what can I cook with this?").
-- **Ready to use.** Starts with 44 common Indian groceries. Edit them, add your own, or
-  clear the list and start fresh.
+- **Quick start, then a clean slate.** A short guide on first launch explains the basics,
+  then you start with an empty list. Want a head start? Load a sample of 44 common Indian
+  groceries from the Routine tab.
 - **Black, minimal design.** Easy on the eyes and on OLED batteries.
 
 ## How it works
@@ -101,7 +105,9 @@ A suggested routine, also shown in the app:
    **Settings**, turn on **Allow from this source**, then go back.
 4. Tap **Install**. Google Play Protect may warn about an unknown developer because the
    app isn't on the Play Store. Tap **More details → Install anyway**.
-5. Open **Inventory**, and allow notifications if you want reminders.
+5. Open **Inventory**. A short quick start guide explains the basics; tap **Continue**, then
+   allow notifications if you want reminders. Reopen the guide any time under
+   **Routine → Help**.
 
 ### Updating
 
@@ -156,11 +162,11 @@ For the times a number helps, there's the optional **quantity left** note.
 </details>
 
 <details>
-<summary><b>Can I change the starting grocery list?</b></summary>
+<summary><b>Does it come with a grocery list?</b></summary>
 
-Yes. Edit or delete any item, add your own with **+**, or clear everything under
-**Routine → Danger zone → Delete all items**. **Reset groceries to defaults** brings the
-original list back.
+It starts empty so you only track what you actually buy. If you'd rather start from a
+ready-made list, **Routine → Danger zone → Load sample grocery list** adds 44 common Indian
+groceries (it replaces whatever is in your list). **Delete all items** clears the list again.
 </details>
 
 <details>

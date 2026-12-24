@@ -16,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.myinventory.app.data.Repository
 import com.myinventory.app.domain.DEFAULT_ITEMS
 import com.myinventory.app.domain.DEFAULT_REMINDER
+import com.myinventory.app.domain.FirstRun
 import kotlinx.coroutines.runBlocking
 import android.view.WindowManager
 import org.junit.rules.ExternalResource
@@ -55,9 +56,14 @@ fun AndroidComposeTestRule<*, *>.tapRoutine(tag: String) {
     onNodeWithTag(tag).performScrollTo().performClick()
 }
 
-/** Wakes and unlocks the phone before the activity launches; phones with short screen timeouts sleep mid-run. */
-class AwakeRule : ExternalResource() {
+/**
+ * Wakes and unlocks the phone before the activity launches; phones with short screen timeouts sleep mid-run.
+ * Also sets whether the first-run quick start guide has been seen, since it covers the whole screen.
+ */
+class AwakeRule(private val quickStartDone: Boolean = true) : ExternalResource() {
     override fun before() {
+        instrumentation.targetContext.getSharedPreferences(FirstRun.PREFS, android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean(FirstRun.KEY_QUICK_START_DONE, quickStartDone).commit()
         listOf("input keyevent KEYCODE_WAKEUP", "wm dismiss-keyguard").forEach {
             instrumentation.uiAutomation.executeShellCommand(it).close()
         }

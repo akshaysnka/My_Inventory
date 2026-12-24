@@ -176,6 +176,17 @@ class UiFlowTest {
 
         rule.onNodeWithTag("tab_INVENTORY").performClick()
         waitFor(hasText("No items yet. Tap + to add one."))
+        rule.onNodeWithTag("header_subtitle").assertTextContains("No items yet")
+        rule.onNodeWithTag("tab_SHOPPING").performClick()
+        waitFor(hasText("No items yet."))
+
+        // The sample list is opt-in now: load it back from Routine.
+        rule.onNodeWithTag("tab_ROUTINE").performClick()
+        rule.onNodeWithTag("routine").performScrollToNode(hasTestTag("reset"))
+        rule.onNodeWithText("Load sample grocery list").performClick()
+        rule.onNodeWithTag("confirm_reset").performClick()
+        rule.waitUntil(5_000) { runBlocking { repo.allItems().size == com.myinventory.app.domain.DEFAULT_ITEMS.size } }
+        rule.onNodeWithTag("tab_INVENTORY").performClick()
         rule.onNodeWithTag("header_subtitle").assertTextContains("All stocked up")
     }
 

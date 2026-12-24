@@ -11,6 +11,7 @@ Status is **Fixed** only once the fix has been re-tested.
 | 4 | Device tests, Pixel 6a | Confirmation messages ("Backup saved", "Imported 5 items", "too long to share") never appeared. The app cleared the message before showing it, which restarted the screen effect and cancelled the snackbar instantly. | You'd get no feedback that an export or import worked. | Show the snackbar first, then clear only that message. Messages carry an id so the same text twice still shows. | Fixed (backup tests pass 4 runs in a row) |
 | 5 | Upgrading the Pixel 9a: the screen-read copy of the list disagreed with the real export | Check dates showed only day and month ("Check 1 Aug"), so dates in 2027 and 2028 looked like this year's. Present since v1.0. | A far-off or mistyped check date can't be told apart from one this year. | Dates outside the current year now show the year ("Check 1 Aug 2028"), in the list, the attention section and the editor. | Fixed (unit test passes) |
 | 6 | Device tests on the Pixel 9a (8 failures), then reproduced by hand | In the Add/Edit item sheet, once the keyboard opens the sheet fills the screen and **Save and Cancel are hidden behind the keyboard**. The keyboard's ✓ key did nothing either: the code read the focus and keyboard handles from the main screen instead of the sheet's own window. Showed on the 9a, not on the 6a. | Adding an item meant closing the keyboard or scrolling just to find Save. | Save moved into the sheet header next to the title, where the keyboard can't cover it. ✓ now closes the keyboard (handles read inside the sheet). New test `keyboardDoneLeavesTheField`. | Fixed (real ✓ key checked on the 9a) |
+| 7 | v1.3 hands-on check of a fresh install (Pixel 6a) | With the new empty start, the Inventory header said **"All stocked up"** and Shopping said "Everything's stocked." for an empty list. (Already true after *Delete all items*; it now shows to every new user.) | Misleading first impression: nothing is tracked, yet it claims everything is stocked. | Empty list now says "No items yet" in the header, and Shopping says "No items yet. Add groceries in Inventory…". Unit and UI tests updated. | Fixed (re-tested on the 6a) |
 
 ## Test-harness problems (not app bugs)
 
@@ -22,6 +23,7 @@ real bugs and test flakiness aren't confused.
 | 18 of 36 tests failed in one run | The 6a's screen turns off after 60 s. Automated taps don't count as activity, so the screen slept mid-run and the app went to the background. | Tests wake the phone before each test and keep the screen on while the app is open (test-only). |
 | Quantity text not found | Text inside a tappable row is merged into the row in Compose's default semantics tree. | Tests search the unmerged tree. |
 | Taps right after a message missed | The snackbar covers the bottom of the screen for ~4 s (normal Android behaviour). | Tests wait for the snackbar to go away before the next tap. |
+| v1.3 rotation test failed: "no parent with a Scroll action" | My test scrolled to the guide's checkbox and Continue button, which are pinned below the scrolling text on purpose. | Test checks they're displayed instead of scrolling. |
 | Occasional missed tab or Delete tap | Tapped while the keyboard was still closing and the layout was moving. Checked by hand on the 6a: the editor opens correctly with Delete and Save visible. | Tests close the keyboard and wait before tapping. |
 
 ## Hands-on checks of the release build (Pixel 6a, Android 16)
@@ -58,5 +60,10 @@ against the app's own header counts and stops if they differ.
 | Final unit tests | Laptop (JVM) | 37/37 |
 | Final release installed over your list with `adb install -r` | Pixel 9a | 40 items + 2 reminders identical to the export; years shown |
 
-**Open bugs: none.** The final build's device tests ran on the Pixel 9a. The 6a passed the
+| v1.3 (empty start, quick start guide): unit tests | Laptop (JVM) | 40/40 |
+| v1.3 device suite (43 tests incl. 5 new quick start tests) | Pixel 6a, Android 16 | 43/43 after fixing bug 7 |
+| v1.3 release: update over v1.2 with a 44-item list | Pixel 6a | List and reminder identical; guide not shown |
+| v1.3 release: fresh install | Pixel 6a | Guide once, then notification prompt; empty list; guide gone after restart; Import works |
+
+**Open bugs: none.** The v1.2 build's device tests ran on the Pixel 9a. The 6a passed the
 earlier build; bugs 5 and 6 were fixed after it was unplugged.

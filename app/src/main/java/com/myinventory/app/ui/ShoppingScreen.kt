@@ -60,10 +60,12 @@ fun ShoppingScreen(
         if (list.isEmpty()) {
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 48.dp)) {
-                    Text("Everything's stocked.", style = MaterialTheme.typography.titleMedium)
+                    // With nothing tracked yet, "Everything's stocked" would be wrong.
+                    Text(if (items.isEmpty()) "No items yet." else "Everything's stocked.", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Mark items Low or Out in Inventory and they'll show up here.",
+                        if (items.isEmpty()) "Add groceries in Inventory. Anything you mark Low or Out will show up here."
+                        else "Mark items Low or Out in Inventory and they'll show up here.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Palette.TextDim,
                     )
