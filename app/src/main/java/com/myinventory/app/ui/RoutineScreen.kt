@@ -63,15 +63,6 @@ private val ROUTINE = listOf(
     Triple("Every Sunday", "Review fridge and pantry", "3 min"),
 )
 
-private val TIPS = listOf(
-    "Track availability, not exact quantities. Keep upkeep under a minute a day.",
-    "Keep one fridge section for Use first items. Leftover carrots, beans and tomatoes? Plan sambar rice before buying more vegetables.",
-    "Buy fresh vegetables for one meal-prep cycle at a time.",
-    "Buy rice, dal and spices in bulk.",
-    "Keep frozen vegetables as backup for busy university weeks.",
-    "Set a check date on perishables and they'll be flagged when you open the app.",
-)
-
 @Composable
 fun RoutineScreen(
     reminders: List<Reminder>,
@@ -173,14 +164,6 @@ fun RoutineScreen(
                 Text(time, style = MaterialTheme.typography.bodyMedium, color = Palette.TextFaint, fontWeight = FontWeight.Medium)
             }
             if (i < ROUTINE.lastIndex) Hairline()
-        }
-
-        SectionLabel("Tips")
-        TIPS.forEach { tip ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
-                Text("—", color = Palette.TextFaint, modifier = Modifier.width(20.dp))
-                Text(tip, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
-            }
         }
 
         SectionLabel("Backup & export")
