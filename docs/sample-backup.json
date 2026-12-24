@@ -23,7 +23,7 @@
       "name": "Tomatoes",
       "location": "FRIDGE",
       "status": "USE_FIRST",
-      "quantity": "3 left"
+      "quantity": "3"
     },
     {
       "name": "Capsicum",
@@ -34,7 +34,7 @@
       "name": "Palak",
       "location": "FRIDGE",
       "status": "USE_FIRST",
-      "checkDate": "2026-12-24"
+      "checkDate": "2026-12-23"
     },
     {
       "name": "Coriander leaves",
@@ -235,7 +235,7 @@
       "name": "Frozen corn",
       "location": "FREEZER",
       "status": "USE_FIRST",
-      "quantity": "opened pack"
+      "quantity": "half a pack"
     }
   ],
   "reminders": [

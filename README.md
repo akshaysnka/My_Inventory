@@ -50,8 +50,8 @@ A minimalist, offline grocery tracker for Android.
 
 - **Four simple statuses.** Tap a coloured dot on any item to set it to Enough, Low,
   Out or Use first. No counting, no weighing.
-- **Automatic shopping list.** Anything Low or Out appears on the Shopping tab. Tick
-  items off with **Mark bought**, or **Mark all as bought** after a big shop, and share
+- **Automatic shopping list.** Anything Low or Out appears on the Shopping tab. Tap
+  **Bought** as you shop, or **Mark all as bought** after a big shop, and share
   the list with anyone.
 - **Organised by storage.** Items are grouped into Fridge, Pantry, Freezer and Spice rack,
   with a **Needs attention** section at the top for Use first items and due check dates.
