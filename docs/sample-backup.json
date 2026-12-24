@@ -1,0 +1,268 @@
+{
+  "app": "Inventory",
+  "format": 1,
+  "exportedAt": "2026-12-24T09:00:00",
+  "items": [
+    {
+      "name": "Broccoli",
+      "location": "FRIDGE",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Carrots",
+      "location": "FRIDGE",
+      "status": "ENOUGH",
+      "quantity": "about 500 g"
+    },
+    {
+      "name": "Beans",
+      "location": "FRIDGE",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Tomatoes",
+      "location": "FRIDGE",
+      "status": "USE_FIRST",
+      "quantity": "3 left"
+    },
+    {
+      "name": "Capsicum",
+      "location": "FRIDGE",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Palak",
+      "location": "FRIDGE",
+      "status": "USE_FIRST",
+      "checkDate": "2026-12-24"
+    },
+    {
+      "name": "Coriander leaves",
+      "location": "FRIDGE",
+      "status": "LOW"
+    },
+    {
+      "name": "Green chillies",
+      "location": "FRIDGE",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Ginger",
+      "location": "FRIDGE",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Curry leaves",
+      "location": "FRIDGE",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Lemons",
+      "location": "FRIDGE",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Dahi",
+      "location": "FRIDGE",
+      "status": "OUT"
+    },
+    {
+      "name": "Milk",
+      "location": "FRIDGE",
+      "status": "LOW",
+      "quantity": "½ litre"
+    },
+    {
+      "name": "Paneer",
+      "location": "FRIDGE",
+      "status": "ENOUGH",
+      "quantity": "200 g",
+      "checkDate": "2026-12-27"
+    },
+    {
+      "name": "Basmati rice",
+      "location": "PANTRY",
+      "status": "ENOUGH",
+      "quantity": "5 kg"
+    },
+    {
+      "name": "Toor dal",
+      "location": "PANTRY",
+      "status": "LOW",
+      "quantity": "500 g"
+    },
+    {
+      "name": "Moong dal",
+      "location": "PANTRY",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Chana dal",
+      "location": "PANTRY",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Urad dal",
+      "location": "PANTRY",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Atta",
+      "location": "PANTRY",
+      "status": "LOW",
+      "quantity": "1 kg"
+    },
+    {
+      "name": "Rava",
+      "location": "PANTRY",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Poha",
+      "location": "PANTRY",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Onions",
+      "location": "PANTRY",
+      "status": "OUT"
+    },
+    {
+      "name": "Potatoes",
+      "location": "PANTRY",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Garlic",
+      "location": "PANTRY",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Tamarind",
+      "location": "PANTRY",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Jaggery",
+      "location": "PANTRY",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Sugar",
+      "location": "PANTRY",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Salt",
+      "location": "PANTRY",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Cooking oil",
+      "location": "PANTRY",
+      "status": "ENOUGH",
+      "quantity": "2 litres"
+    },
+    {
+      "name": "Ghee",
+      "location": "PANTRY",
+      "status": "ENOUGH",
+      "quantity": "half jar"
+    },
+    {
+      "name": "Turmeric",
+      "location": "SPICE_RACK",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Red chilli powder",
+      "location": "SPICE_RACK",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Coriander powder",
+      "location": "SPICE_RACK",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Cumin seeds",
+      "location": "SPICE_RACK",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Mustard seeds",
+      "location": "SPICE_RACK",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Garam masala",
+      "location": "SPICE_RACK",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Sambar powder",
+      "location": "SPICE_RACK",
+      "status": "LOW",
+      "quantity": "1 packet"
+    },
+    {
+      "name": "Rasam powder",
+      "location": "SPICE_RACK",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Hing",
+      "location": "SPICE_RACK",
+      "status": "OUT"
+    },
+    {
+      "name": "Methi seeds",
+      "location": "SPICE_RACK",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Frozen peas",
+      "location": "FREEZER",
+      "status": "ENOUGH",
+      "quantity": "2 packets"
+    },
+    {
+      "name": "Frozen mixed vegetables",
+      "location": "FREEZER",
+      "status": "ENOUGH"
+    },
+    {
+      "name": "Frozen corn",
+      "location": "FREEZER",
+      "status": "USE_FIRST",
+      "quantity": "opened pack"
+    }
+  ],
+  "reminders": [
+    {
+      "label": "Review fridge & pantry",
+      "days": [
+        "SUNDAY"
+      ],
+      "time": "10:00",
+      "enabled": true
+    },
+    {
+      "label": "Check the shopping list",
+      "days": [
+        "SATURDAY"
+      ],
+      "time": "09:30",
+      "enabled": true
+    },
+    {
+      "label": "Mark what meal prep used up",
+      "days": [
+        "TUESDAY",
+        "FRIDAY"
+      ],
+      "time": "20:00",
+      "enabled": false
+    }
+  ]
+}
