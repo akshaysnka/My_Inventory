@@ -16,6 +16,7 @@ Status is **Fixed** only once the fix has been re-tested.
 | 9 | v1.4 hands-on check at the largest font size | "Enough", "Spice rack" and "Use first" were cut off in the edit sheet, tile labels and item details were truncated, and the Shopping badge was squashed. | Hard to use with a large system font. | The choices switch to two rows when they'd be too narrow, text may wrap at large sizes, and the badge has a fixed size. | Fixed (checked at 1.0, 1.3 and 2.0) |
 | 10 | v1.4 device test `addEditAndDeleteItem`, then seen by eye | In the Add/Edit sheet, scrolling down to the check date with the keyboard open took **Save and Cancel** off the top. | Had to scroll back up to save. | The header is pinned above the scrolling form. New test `saveStaysVisibleWhenTheFormScrolls`. | Fixed (checked by eye and by test) |
 | 11 | Code review while writing Undo (v1.4, before any release) | An Undo message still on screen after the same item was edited, or the list replaced, would have overwritten the newer change. | Lost edits. | Saving, importing, loading the sample and deleting all withdraw an older Undo. New test `savingAnEditWithdrawsAnOlderUndo`. | Fixed (test passes) |
+| 12 | Reported by the user after v1.4 | Names longer than about 17 letters ended in "…" on Inventory, because the four dots take half the row. Details ("200 g left · Check due…") were cut the same way. | Couldn't tell similar items apart. | Names and details wrap and the row grows, on Inventory, Needs attention and Shopping. New test `longNamesAndDetailsWrapInsteadOfBeingCutOff`, confirmed to fail on the old code. | Fixed (checked by eye and by test) |
 
 ## Test-harness problems (not app bugs)
 
@@ -74,5 +75,8 @@ against the app's own header counts and stops if they differ.
 | v1.4 by eye: every screen, landscape, font sizes 1.3 and 2.0, animations off | Pixel 6a | Pass after fixing bugs 8 and 9 |
 | v1.4 release: update over v1.3 with a 44-item list, then export | Pixel 6a | List and reminder identical; Undo works |
 | v1.4 release: update over v1.3 with a real list, exported before and after | Pixel 9a, Android 17 | 45 items and 2 reminders identical; Save and Cancel visible with the keyboard open |
+| v1.4.1 (long names wrap): unit tests and device suite | Laptop (JVM); emulator, Android 16 | 41/41 and 61/61 |
+| v1.4.1 release: update over v1.4 with 44 items, exported before and after | Emulator, Android 16 | Items and reminders identical; long names wrap |
 
-**Open bugs: none.** The v1.4 device suite ran on the Pixel 6a only; the 9a had the hands-on check above.
+**Open bugs: none.** The v1.4 device suite ran on the Pixel 6a, with a hands-on check on the 9a. v1.4.1 was
+tested on an emulator only.

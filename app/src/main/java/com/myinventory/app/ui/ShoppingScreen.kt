@@ -45,7 +45,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -134,8 +133,6 @@ private fun ShopRow(item: Item, done: Boolean, first: Boolean, last: Boolean, mo
                 item.name,
                 style = MaterialTheme.typography.bodyLarge.copy(textDecoration = if (done) TextDecoration.LineThrough else null),
                 color = nameColor,
-                maxLines = linesForFont(),
-                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 buildAnnotatedString {
@@ -147,8 +144,6 @@ private fun ShopRow(item: Item, done: Boolean, first: Boolean, last: Boolean, mo
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = Palette.TextDim,
-                maxLines = linesForFont(),
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag("shop_details_${item.id}"),
             )
         }

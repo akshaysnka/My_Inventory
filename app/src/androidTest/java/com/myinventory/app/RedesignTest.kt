@@ -18,6 +18,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -228,5 +231,38 @@ class RedesignTest {
         rule.onNodeWithTag("open_settings").performClick()
         rule.waitGone(hasTestTag("routine"))
         assertLight("Settings"); assertLight("Export backup")
+    }
+
+    /** Bug 12: beside the status dots, names longer than about 17 letters ended in "…". */
+    @Test fun longNamesAndDetailsWrapInsteadOfBeingCutOff() {
+        val long = "Homemade ginger garlic paste with green chillies, the big jar at the back of the top shelf in fridge"
+        val oneWord = "Supercalifragilisticexpialidocious"
+        runBlocking {
+            testRepo.replaceAll(
+                listOf(
+                    Item(name = long, location = Location.FRIDGE, status = Status.LOW, quantity = "about two and a half small steel boxes", checkDate = yesterday),
+                    Item(name = oneWord, location = Location.FRIDGE, status = Status.OUT),
+                ),
+                testRepo.allReminders(),
+            )
+        }
+        fun assertWhole(text: String) {
+            rule.waitFor(hasText(text, substring = true))
+            val nodes = rule.onAllNodes(hasText(text, substring = true), useUnmergedTree = true)
+            for (i in nodes.fetchSemanticsNodes().indices) {
+                val layouts = mutableListOf<TextLayoutResult>()
+                nodes[i].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val l = layouts.single()
+                // Not hasVisualOverflow: that is also true for one long word broken over two lines, which is fine.
+                val whole = !l.didOverflowHeight && (0 until l.lineCount).none(l::isLineEllipsized) &&
+                    l.getLineEnd(l.lineCount - 1) == l.layoutInput.text.length
+                assertTrue("\"$text\" is cut off", whole)
+            }
+        }
+        listOf(long, oneWord, "steel boxes left").forEach(::assertWhole) // rows, and Needs attention
+        // The dots keep their full size beside a tall row.
+        Status.entries.forEach { rule.onNodeWithTag("status_${id(oneWord)}_${it.name}").assertWidthIsAtLeast(48.dp) }
+        rule.goToTab("SHOPPING")
+        listOf(long, oneWord, "steel boxes left").forEach(::assertWhole)
     }
 }

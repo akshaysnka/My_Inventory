@@ -232,12 +232,11 @@ private fun StatusLine(item: Item, today: LocalDate, detailsTag: String?) {
         },
         style = MaterialTheme.typography.bodySmall,
         color = Palette.TextDim,
-        maxLines = linesForFont(),
-        overflow = TextOverflow.Ellipsis,
         modifier = if (detailsTag != null && details.isNotEmpty()) Modifier.testTag(detailsTag) else Modifier,
     )
 }
 
+/** Names and details wrap and the row grows: the dots take half the width, so one line cut names off (bug 12). */
 @Composable
 private fun ItemRow(
     item: Item,
@@ -252,7 +251,7 @@ private fun ItemRow(
         Column(
             Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen).padding(start = 16.dp, top = 9.dp, bottom = 9.dp, end = 4.dp),
         ) {
-            Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = linesForFont(), overflow = TextOverflow.Ellipsis)
+            Text(item.name, style = MaterialTheme.typography.bodyLarge)
             StatusLine(item, today, "details_${item.id}")
         }
         Box(Modifier.padding(end = 4.dp)) { StatusDots(item.id, item.name, item.status, onStatus) }
@@ -278,7 +277,7 @@ private fun AttentionRow(
             Dot(if (item.status == Status.USE_FIRST) Status.USE_FIRST.color else Palette.Cyan, size = 10)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = linesForFont(), overflow = TextOverflow.Ellipsis)
+                Text(item.name, style = MaterialTheme.typography.bodyLarge)
                 StatusLine(item, today, detailsTag = null)
             }
         }
