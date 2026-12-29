@@ -68,7 +68,7 @@ class BackupFlowTest {
 
     private fun export(file: java.io.File) {
         stubPicker(Intent.ACTION_CREATE_DOCUMENT, file)
-        rule.tapRoutine("export_backup")
+        rule.tapSettings("export_backup")
         rule.waitFor(hasText("Backup saved", substring = true))
         rule.waitUntil(5_000) { file.length() > 0 }
         // The snackbar sits over the bottom of the list; let it go before tapping anything else.
@@ -77,14 +77,14 @@ class BackupFlowTest {
 
     private fun startImport(file: java.io.File) {
         stubPicker(Intent.ACTION_OPEN_DOCUMENT, file)
-        rule.tapRoutine("import_backup")
+        rule.tapSettings("import_backup")
     }
 
     @Test fun exportThenImportRestoresExactly() {
         val file = testFile("roundtrip.json").apply { delete() }
         val before = snapshot()
         stubPicker(Intent.ACTION_CREATE_DOCUMENT, file)
-        rule.tapRoutine("export_backup")
+        rule.tapSettings("export_backup")
         rule.waitFor(hasText("Backup saved · 5 items"))
         rule.waitUntil(5_000) { file.length() > 0 }
         rule.waitGone(hasTestTag("snackbar"))
@@ -112,9 +112,9 @@ class BackupFlowTest {
     @Test fun cancelledPickersChangeNothing() {
         val before = snapshot()
         stubPicker(Intent.ACTION_CREATE_DOCUMENT, null)
-        rule.tapRoutine("export_backup")
+        rule.tapSettings("export_backup")
         stubPicker(Intent.ACTION_OPEN_DOCUMENT, null)
-        rule.tapRoutine("import_backup")
+        rule.tapSettings("import_backup")
         rule.waitForIdle()
         assertEquals(0, rule.onAllNodes(hasTestTag("import_summary")).fetchSemanticsNodes().size)
         assertEquals(0, rule.onAllNodes(hasTestTag("import_error")).fetchSemanticsNodes().size)
@@ -203,7 +203,7 @@ class BackupFlowTest {
         Intents.intending(hasAction(Intent.ACTION_CHOOSER)).respondWith(
             android.app.Instrumentation.ActivityResult(android.app.Activity.RESULT_OK, null),
         )
-        rule.tapRoutine("share_markdown")
+        rule.tapSettings("share_markdown")
         rule.waitFor(hasText("too long to share", substring = true))
         assertTrue(Intents.getIntents().none { it.action == Intent.ACTION_CHOOSER })
         rule.waitGone(hasTestTag("snackbar"))
@@ -211,14 +211,14 @@ class BackupFlowTest {
         // Saving the same huge list as a file still works.
         val file = testFile("huge.md").apply { delete() }
         stubPicker(Intent.ACTION_CREATE_DOCUMENT, file)
-        rule.tapRoutine("save_markdown")
+        rule.tapSettings("save_markdown")
         rule.waitUntil(10_000) { file.length() > 200_000 }
     }
 
     @Test fun markdownSaveAndShare() {
         val file = testFile("list.md").apply { delete() }
         stubPicker(Intent.ACTION_CREATE_DOCUMENT, file)
-        rule.tapRoutine("save_markdown")
+        rule.tapSettings("save_markdown")
         rule.waitUntil(5_000) { file.length() > 0 }
         val md = file.readText()
         assertTrue(md, md.startsWith("# Grocery inventory"))
@@ -228,7 +228,7 @@ class BackupFlowTest {
         Intents.intending(hasAction(Intent.ACTION_CHOOSER)).respondWith(
             android.app.Instrumentation.ActivityResult(android.app.Activity.RESULT_OK, null),
         )
-        rule.tapRoutine("share_markdown")
+        rule.tapSettings("share_markdown")
         rule.waitUntil(5_000) { Intents.getIntents().any { it.action == Intent.ACTION_CHOOSER } }
         @Suppress("DEPRECATION")
         val inner = Intents.getIntents().last { it.action == Intent.ACTION_CHOOSER }.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!

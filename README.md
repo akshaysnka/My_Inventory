@@ -40,7 +40,7 @@ A minimalist, offline grocery tracker for Android.
   <tr>
     <td align="center"><b>Quick start</b><br><sub>Shown once, on first launch</sub></td>
     <td align="center"><b>Inventory</b><br><sub>Everything, grouped by where it's kept</sub></td>
-    <td align="center"><b>Shopping</b><br><sub>Built from your Low and Out items</sub></td>
+    <td align="center"><b>Shopping</b><br><sub>Tick things off as you buy them</sub></td>
     <td align="center"><b>Edit item</b><br><sub>Status, quantity left, check date</sub></td>
     <td align="center"><b>Routine</b><br><sub>Your own reminders</sub></td>
   </tr>
@@ -53,9 +53,11 @@ A minimalist, offline grocery tracker for Android.
 
 - **Four simple statuses.** Tap a coloured dot on any item to set it to Enough, Low,
   Out or Use first. No counting, no weighing.
-- **Automatic shopping list.** Anything Low or Out appears on the Shopping tab. Tap
-  **Bought** as you shop, or **Mark all as bought** after a big shop, and share
+- **Automatic shopping list.** Anything Low or Out appears on the Shopping tab. Tick
+  items off as you shop, or tap **Mark all as bought** after a big shop, and share
   the list with anyone.
+- **Undo.** Changed a status, ticked something off or deleted an item by mistake? Tap
+  **Undo** in the message that appears.
 - **Organised by storage.** Items are grouped into Fridge, Pantry, Freezer and Spice rack,
   with a **Needs attention** section at the top for Use first items and due check dates.
 - **Check dates.** Set a date on perishables (in 2 days, in a week, or any date) and the
@@ -64,15 +66,17 @@ A minimalist, offline grocery tracker for Android.
   cleared automatically when the item runs out or you buy more.
 - **Reminders on your schedule.** Pick the days and time for each reminder, for example
   "Check the shopping list" every Saturday at 9:30.
-- **Search and filter.** Find an item by name or show only one status.
+- **Search and filter.** Find an item by name, or tap **To buy**, **Use first** or
+  **Check due** at the top to see only those.
 - **Backup and restore.** Export your list and reminders to a file, and import it again
   on a new phone or after reinstalling.
 - **Markdown export.** Share or save the whole list as Markdown to paste into notes or
   an AI chat ("what can I cook with this?").
 - **Quick start, then a clean slate.** A short guide on first launch explains the basics,
   then you start with an empty list. Want a head start? Load a sample of 44 common Indian
-  groceries from the Routine tab.
-- **Black, minimal design.** Easy on the eyes and on OLED batteries.
+  groceries from Settings.
+- **Black, minimal design.** Easy on the eyes and on OLED batteries. Each status is written
+  out as well as coloured, and buttons are large enough to hit easily.
 
 ## How it works
 
@@ -87,8 +91,8 @@ A suggested routine, also shown in the app:
 
 | When | What | Time |
 |------|------|------|
-| After grocery shopping | Update purchased items | 1 min |
-| After meal prepping | Mark depleted ingredients | 30 sec |
+| After grocery shopping | Update what you bought | 1 min |
+| After meal prepping | Mark what ran low | 30 sec |
 | Before shopping | Check your shopping list | 15 sec |
 | Every Sunday | Review fridge and pantry | 3 min |
 
@@ -106,14 +110,14 @@ A suggested routine, also shown in the app:
 4. Tap **Install**. Google Play Protect may warn about an unknown developer because the
    app isn't on the Play Store. Tap **More details → Install anyway**.
 5. Open **Inventory**. A short quick start guide explains the basics; tap **Continue**, then
-   allow notifications if you want reminders. Reopen the guide any time under
-   **Routine → Help**.
+   allow notifications if you want reminders. Reopen the guide any time from the
+   **Routine** tab: tap the gear for Settings, then **Show the quick start guide**.
 
 ### Updating
 
 The app doesn't update itself. To get a new version, download `Inventory.apk` again and
 install it over the old one. **Your list is kept.** For extra safety, first save a
-backup under **Routine → Backup & export → Export backup**.
+backup with **Routine → Settings → Export backup**.
 
 Release notes for every version are on the [releases page](https://github.com/akshaysnka/My_Inventory/releases).
 
@@ -165,7 +169,7 @@ For the times a number helps, there's the optional **quantity left** note.
 <summary><b>Does it come with a grocery list?</b></summary>
 
 It starts empty so you only track what you actually buy. If you'd rather start from a
-ready-made list, **Routine → Danger zone → Load sample grocery list** adds 44 common Indian
+ready-made list, **Routine → Settings → Load sample grocery list** adds 44 common Indian
 groceries (it replaces whatever is in your list). **Delete all items** clears the list again.
 </details>
 

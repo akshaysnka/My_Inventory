@@ -5,7 +5,11 @@ import android.app.Instrumentation
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -52,8 +56,18 @@ fun AndroidComposeTestRule<*, *>.waitGone(m: SemanticsMatcher, timeoutMs: Long =
     runCatching { onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }.getOrDefault(false)
 }
 
-fun AndroidComposeTestRule<*, *>.tapRoutine(tag: String) {
-    onNodeWithTag(tag).performScrollTo().performClick()
+/** From the Routine tab: opens Settings if it isn't open yet, then taps [tag] in it. */
+fun ComposeTestRule.tapSettings(tag: String) {
+    if (onAllNodes(hasTestTag("settings")).fetchSemanticsNodes().isEmpty()) onNodeWithTag("open_settings").performClick()
+    waitUntil(5_000) { onAllNodes(hasTestTag("settings")).fetchSemanticsNodes().isNotEmpty() }
+    waitForIdle()
+    onNodeWithTag(tag).performScrollTo()
+    // The page scrolls under the tab bar, so "scrolled into view" can still mean "behind the bar".
+    val bar = onNodeWithTag("tab_ROUTINE").fetchSemanticsNode().boundsInRoot.top
+    val hidden = onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.bottom - bar
+    if (hidden > 0) onNodeWithTag("settings").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, hidden + 20f) }
+    waitForIdle()
+    onNodeWithTag(tag).performClick()
 }
 
 /**
@@ -87,3 +101,6 @@ fun AndroidComposeTestRule<*, *>.goToTab(name: String) {
         }.getOrDefault(false)
     }
 }
+
+fun MainActivity.viewModelForTest(): com.myinventory.app.ui.AppViewModel =
+    androidx.lifecycle.ViewModelProvider(this)[com.myinventory.app.ui.AppViewModel::class.java]

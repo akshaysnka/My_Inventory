@@ -10,6 +10,42 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,12 +57,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -34,7 +65,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import com.myinventory.app.ui.BackupSection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +72,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,7 +83,9 @@ import com.myinventory.app.ui.AppViewModel
 import com.myinventory.app.ui.InventoryScreen
 import com.myinventory.app.ui.QuickStart
 import com.myinventory.app.ui.RoutineScreen
+import com.myinventory.app.ui.SettingsScreen
 import com.myinventory.app.ui.ShoppingScreen
+import com.myinventory.app.ui.Toast
 import com.myinventory.app.ui.theme.InventoryTheme
 import com.myinventory.app.ui.theme.Palette
 
@@ -142,105 +175,144 @@ private fun AppRoot(vm: AppViewModel, share: (String, String) -> Boolean, onShow
     val pendingImport by vm.pendingImport.collectAsStateWithLifecycle()
     val importError by vm.importError.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val justBought by vm.justBought.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // Show first, then consume. Clearing first changed the effect's key and cancelled the snackbar at once (bug 4).
     LaunchedEffect(message) {
         val m = message ?: return@LaunchedEffect
-        snackbar.showSnackbar(m.text)
+        val result = snackbar.showSnackbar(m.text, actionLabel = if (m.undo != null) "Undo" else null, duration = SnackbarDuration.Short)
+        // Before consuming: that changes this effect's key too, which would cancel it.
+        if (result == SnackbarResult.ActionPerformed && m.undo != null) vm.undo(m.undo)
         vm.consumeMessage(m)
     }
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val loaded = items ?: return Box(Modifier.fillMaxSize())
-    val toBuy = shoppingList(loaded).size
 
-    Scaffold(
-        containerColor = Palette.Black,
-        snackbarHost = {
-            SnackbarHost(snackbar) { data ->
-                Snackbar(data, containerColor = Palette.SurfaceHigh, contentColor = Palette.Text, modifier = Modifier.testTag("snackbar"))
-            }
-        },
-        bottomBar = {
-            HorizontalDivider(thickness = 0.5.dp, color = Palette.Divider)
-            NavigationBar(containerColor = Palette.Black, tonalElevation = 0.dp) {
-                Tab.entries.forEachIndexed { i, t ->
-                    NavigationBarItem(
-                        selected = tab == i,
-                        onClick = { tab = i },
-                        modifier = Modifier.testTag("tab_${t.name}"),
-                        label = { Text(t.label) },
-                        icon = {
-                            when (t) {
-                                Tab.INVENTORY -> Icon(Icons.AutoMirrored.Filled.List, null)
-                                Tab.SHOPPING -> BadgedBox(badge = {
-                                    if (toBuy > 0) Badge(containerColor = Palette.Text, contentColor = Palette.Black) { Text("$toBuy") }
-                                }) { Icon(Icons.Default.ShoppingCart, null) }
-                                Tab.ROUTINE -> Icon(Icons.Default.DateRange, null)
-                            }
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Palette.Text,
-                            selectedTextColor = Palette.Text,
-                            unselectedIconColor = Palette.TextFaint,
-                            unselectedTextColor = Palette.TextFaint,
-                            indicatorColor = Palette.SurfaceHigh,
-                        ),
-                    )
-                }
-            }
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+    // Lists scroll under the bar, so they need its height as padding; with the keyboard up, the keyboard's.
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val imeInset = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    val bottom = maxOf(BAR_HEIGHT + navInset, imeInset)
+
+    Box(Modifier.fillMaxSize().background(Palette.Black)) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             when (Tab.entries[tab]) {
                 Tab.INVENTORY -> InventoryScreen(
                     items = loaded,
                     today = today,
+                    bottomPadding = bottom,
                     onStatus = vm::setStatus,
-                    onClearCheck = { vm.setCheckDate(it, null) },
+                    onClearCheck = vm::clearCheck,
                     onSave = vm::saveItem,
                     onDelete = vm::deleteItem,
                 )
                 Tab.SHOPPING -> ShoppingScreen(
                     items = loaded,
+                    justBought = justBought,
+                    bottomPadding = bottom,
                     onBought = vm::markBought,
                     onAllBought = vm::markAllBought,
                     onShare = {
                         if (!share(shareText(loaded), "Share shopping list")) vm.showMessage("Couldn't open the share menu.")
                     },
                 )
-                Tab.ROUTINE -> RoutineScreen(
-                    reminders = reminders,
-                    itemCount = loaded.size,
-                    onDeleteAllItems = vm::deleteAllItems,
-                    onSaveReminder = vm::saveReminder,
-                    onDeleteReminder = vm::deleteReminder,
-                    onResetInventory = vm::resetInventory,
-                    onShowQuickStart = onShowQuickStart,
-                    backupSection = {
-                        BackupSection(
-                            busy = busy,
-                            today = today,
-                            itemCount = loaded.size,
-                            reminderCount = reminders.size,
-                            pendingImport = pendingImport,
-                            importError = importError,
-                            onExport = vm::exportBackup,
-                            onPickImport = vm::pickImport,
-                            onConfirmImport = vm::confirmImport,
-                            onCancelImport = vm::cancelImport,
-                            onDismissError = vm::dismissImportError,
-                            onShareMarkdown = {
-                                scope.launch {
-                                    if (!share(vm.markdown(), "Grocery inventory (Markdown)")) {
-                                        vm.showMessage("Your list is too long to share directly. Use Save Markdown file instead.")
-                                    }
-                                }
-                            },
-                            onSaveMarkdown = vm::saveMarkdown,
-                        )
+                // Settings slides in from the right and leaves the same way.
+                Tab.ROUTINE -> AnimatedContent(
+                    settingsOpen,
+                    transitionSpec = {
+                        val slide = spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset(1, 1))
+                        if (targetState) (slideInHorizontally(slide) { it } + fadeIn()) togetherWith (slideOutHorizontally(slide) { -it / 4 } + fadeOut())
+                        else (slideInHorizontally(slide) { -it / 4 } + fadeIn()) togetherWith (slideOutHorizontally(slide) { it } + fadeOut())
                     },
-                )
+                    label = "settings",
+                ) { inSettings ->
+                    if (!inSettings) RoutineScreen(
+                        reminders = reminders,
+                        bottomPadding = bottom,
+                        onSaveReminder = vm::saveReminder,
+                        onDeleteReminder = vm::deleteReminder,
+                        onOpenSettings = { settingsOpen = true },
+                    ) else SettingsScreen(
+                        bottomPadding = bottom,
+                        onBack = { settingsOpen = false },
+                        onShowQuickStart = onShowQuickStart,
+                        onLoadSample = vm::resetInventory,
+                        onDeleteAllItems = vm::deleteAllItems,
+                        busy = busy,
+                        today = today,
+                        itemCount = loaded.size,
+                        reminderCount = reminders.size,
+                        pendingImport = pendingImport,
+                        importError = importError,
+                        onExport = vm::exportBackup,
+                        onPickImport = vm::pickImport,
+                        onConfirmImport = vm::confirmImport,
+                        onCancelImport = vm::cancelImport,
+                        onDismissError = vm::dismissImportError,
+                        onShareMarkdown = {
+                            scope.launch {
+                                if (!share(vm.markdown(), "Grocery inventory (Markdown)")) {
+                                    vm.showMessage("Your list is too long to share directly. Use Save Markdown file instead.")
+                                }
+                            }
+                        },
+                        onSaveMarkdown = vm::saveMarkdown,
+                    )
+                }
+            }
+        }
+
+        // Keeps the clock and battery readable while the list scrolls underneath.
+        Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Palette.Black.copy(alpha = 0.92f)))
+        TabBar(
+            selected = tab,
+            toBuy = shoppingList(loaded).size,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) { i ->
+            // Tapping Routine again while in Settings goes back to Routine.
+            if (i == tab) settingsOpen = false
+            tab = i
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom + 8.dp)) { Toast(it) }
+    }
+}
+
+private val BAR_HEIGHT = 64.dp
+
+@Composable
+private fun TabBar(selected: Int, toBuy: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
+    Column(modifier.fillMaxWidth().background(Palette.Bar)) {
+        HorizontalDivider(thickness = 0.5.dp, color = Palette.Divider)
+        Row(
+            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .navigationBarsPadding().fillMaxWidth().height(BAR_HEIGHT).selectableGroup(),
+        ) {
+            Tab.entries.forEachIndexed { i, t ->
+                val on = i == selected
+                val color = if (on) Palette.Text else Palette.TextFaint
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().selectable(selected = on, role = Role.Tab) { onSelect(i) }.testTag("tab_${t.name}"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    val icon = when (t) {
+                        Tab.INVENTORY -> Icons.AutoMirrored.Filled.List
+                        Tab.SHOPPING -> Icons.Default.ShoppingCart
+                        Tab.ROUTINE -> Icons.Default.DateRange
+                    }
+                    BadgedBox(badge = {
+                        if (t == Tab.SHOPPING && toBuy > 0) Badge(containerColor = Palette.Text, contentColor = Palette.Black) {
+                            // Sized in dp: the badge is a fixed-height pill, so a scaled number would burst out of it (bug 9).
+                            Text("$toBuy", fontSize = with(LocalDensity.current) { 11.dp.toSp() }, lineHeight = with(LocalDensity.current) { 14.dp.toSp() })
+                        }
+                    }) { Icon(icon, contentDescription = null, tint = color) }
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        t.label, color = color, maxLines = 1,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                    )
+                }
             }
         }
     }

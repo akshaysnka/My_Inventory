@@ -5,6 +5,8 @@ import java.time.LocalDateTime
 
 private val SHOPPING_STATUSES = setOf(Status.LOW, Status.OUT)
 
+val Item.needsBuying: Boolean get() = status in SHOPPING_STATUSES
+
 /** Anything marked Low or Out, grouped by location, Out before Low, then alphabetical. */
 fun shoppingList(items: List<Item>): List<Item> =
     items.filter { it.status in SHOPPING_STATUSES }
@@ -66,9 +68,24 @@ fun shareText(items: List<Item>): String {
     return "Shopping list\n\n$body"
 }
 
-fun filterItems(items: List<Item>, status: Status?, query: String): List<Item> {
+/** The three shortcut tiles at the top of Inventory. */
+enum class QuickFilter(val label: String) {
+    TO_BUY("To buy"),
+    USE_FIRST("Use first"),
+    CHECK_DUE("Check due"),
+}
+
+fun QuickFilter.matches(item: Item, today: LocalDate): Boolean = when (this) {
+    QuickFilter.TO_BUY -> item.status in SHOPPING_STATUSES
+    QuickFilter.USE_FIRST -> item.status == Status.USE_FIRST
+    QuickFilter.CHECK_DUE -> isCheckDue(item, today)
+}
+
+fun QuickFilter.count(items: List<Item>, today: LocalDate): Int = items.count { matches(it, today) }
+
+fun filterItems(items: List<Item>, filter: QuickFilter?, query: String, today: LocalDate): List<Item> {
     val q = query.trim()
-    return items.filter { (status == null || it.status == status) && (q.isEmpty() || it.name.contains(q, ignoreCase = true)) }
+    return items.filter { (filter == null || filter.matches(it, today)) && (q.isEmpty() || it.name.contains(q, ignoreCase = true)) }
 }
 
 /** Items grouped in location display order, alphabetical inside each group. */

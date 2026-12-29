@@ -13,6 +13,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.myinventory.app.domain.DEFAULT_REMINDER
 import com.myinventory.app.domain.Item
@@ -78,8 +79,13 @@ interface ItemDao {
     @Query("SELECT COUNT(*) FROM items")
     suspend fun count(): Int
 
+    @Query("SELECT * FROM items WHERE id = :id")
+    suspend fun get(id: Long): ItemEntity?
+
     @Insert suspend fun insert(item: ItemEntity): Long
     @Insert suspend fun insertAll(items: List<ItemEntity>)
+    /** Undo: puts items back exactly as they were, under their old ids, whether or not they still exist. */
+    @Upsert suspend fun upsertAll(items: List<ItemEntity>)
     @Update suspend fun update(item: ItemEntity)
 
     @Query("UPDATE items SET status = :status, updatedAt = :now WHERE id = :id")

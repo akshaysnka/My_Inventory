@@ -38,7 +38,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.Icons
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -47,9 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import com.myinventory.app.domain.Reminder
-import com.myinventory.app.domain.Status
 import com.myinventory.app.ui.theme.Palette
-import com.myinventory.app.ui.theme.color
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -57,8 +66,8 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 private val ROUTINE = listOf(
-    Triple("After grocery shopping", "Update purchased items", "1 min"),
-    Triple("After meal prepping", "Mark depleted ingredients", "30 sec"),
+    Triple("After grocery shopping", "Update what you bought", "1 min"),
+    Triple("After meal prepping", "Mark what ran low", "30 sec"),
     Triple("Before shopping", "Check your shopping list", "15 sec"),
     Triple("Every Sunday", "Review fridge and pantry", "3 min"),
 )
@@ -66,20 +75,16 @@ private val ROUTINE = listOf(
 @Composable
 fun RoutineScreen(
     reminders: List<Reminder>,
-    itemCount: Int,
-    onDeleteAllItems: () -> Unit,
+    bottomPadding: Dp,
     onSaveReminder: (Reminder) -> Unit,
     onDeleteReminder: (Long) -> Unit,
-    onResetInventory: () -> Unit,
-    onShowQuickStart: () -> Unit = {},
-    backupSection: @Composable () -> Unit = {},
+    onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     var editing by remember { mutableStateOf<Reminder?>(null) }
-    var confirmReset by remember { mutableStateOf(false) }
-    var confirmDeleteAll by remember { mutableStateOf(false) }
     var notificationsOn by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notificationsOn = it }
+    val is24h = DateFormat.is24HourFormat(context)
 
     fun ensureNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -92,10 +97,12 @@ fun RoutineScreen(
         onSaveReminder(r)
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp).testTag("routine")) {
-        ScreenHeader("Routine", "Under a minute a day")
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = bottomPadding + 24.dp).testTag("routine")) {
+        LargeHeader("Routine", "Under a minute a day") {
+            CircleIconButton(Icons.Default.Settings, "Settings", "open_settings", onOpenSettings)
+        }
 
-        SectionLabel("Reminders")
+        SectionTitle("Reminders", if (reminders.isEmpty()) null else "${reminders.count { it.enabled }} on")
         if (!notificationsOn && reminders.any { it.enabled }) {
             Text(
                 "Notifications are off. Tap to allow.",
@@ -104,140 +111,59 @@ fun RoutineScreen(
                     context.startActivity(
                         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
                     )
-                }.padding(horizontal = 20.dp, vertical = 8.dp),
+                }.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
                 color = Palette.Amber,
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
         reminders.forEachIndexed { i, r ->
-            Row(
-                Modifier.fillMaxWidth().clickable { editing = r }.padding(start = 20.dp, end = 12.dp).height(64.dp)
-                    .testTag("reminder_${r.id}"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(formatTime(r.hour, r.minute, DateFormat.is24HourFormat(context)), style = MaterialTheme.typography.titleMedium,
-                        color = if (r.enabled) Palette.Text else Palette.TextFaint)
-                    Text("${r.label} · ${formatDays(r.days)}", style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+            GroupRow(first = i == 0, last = false, modifier = Modifier.testTag("reminder_${r.id}"), minHeight = 64) {
+                Column(Modifier.weight(1f).clickable(role = Role.Button) { editing = r }.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)) {
+                    Text(
+                        formatTime(r.hour, r.minute, is24h),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (r.enabled) Palette.Text else Palette.TextFaint,
+                    )
+                    Text("${r.label} · ${formatDays(r.days)}", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
                 }
                 Switch(
                     checked = r.enabled,
                     onCheckedChange = { save(r.copy(enabled = it)) },
-                    modifier = Modifier.testTag("reminder_toggle_${r.id}"),
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag("reminder_toggle_${r.id}"),
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Palette.Black,
-                        checkedTrackColor = Palette.Text,
-                        uncheckedThumbColor = Palette.TextFaint,
-                        uncheckedTrackColor = Palette.Black,
-                        uncheckedBorderColor = Palette.Divider,
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = Palette.Green,
+                        checkedBorderColor = Palette.Green,
+                        uncheckedThumbColor = Palette.TextDim,
+                        uncheckedTrackColor = Color(0xFF39393D),
+                        uncheckedBorderColor = Color(0xFF39393D),
                     ),
                 )
             }
-            if (i < reminders.lastIndex) Hairline()
         }
-        TextButton(
-            onClick = { editing = Reminder(label = "Check inventory", days = setOf(DayOfWeek.SUNDAY), hour = 10, minute = 0) },
-            modifier = Modifier.padding(start = 8.dp).testTag("add_reminder"),
-        ) { Text("+ Add reminder", color = Palette.Text) }
+        ActionRow(
+            "+ Add reminder", first = reminders.isEmpty(), last = true, tag = "add_reminder",
+        ) { editing = Reminder(label = "Check inventory", days = setOf(DayOfWeek.SUNDAY), hour = 10, minute = 0) }
 
-        SectionLabel("Statuses")
-        Status.entries.forEach { s ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Dot(s.color, size = 10)
-                Spacer(Modifier.width(14.dp))
-                Text(s.label, Modifier.width(84.dp), style = MaterialTheme.typography.bodyLarge)
-                Text(s.meaning, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
-            }
-        }
-        Text(
-            "Anything Low or Out appears on your shopping list.",
-            Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.bodyMedium, color = Palette.TextFaint,
-        )
-
-        SectionLabel("Routine")
+        SectionTitle("Suggested routine")
         ROUTINE.forEachIndexed { i, (whenText, what, time) ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+            GroupRow(first = i == 0, last = i == ROUTINE.lastIndex) {
+                Column(Modifier.weight(1f).padding(start = 16.dp, top = 8.dp, bottom = 8.dp)) {
                     Text(whenText, style = MaterialTheme.typography.bodyLarge)
-                    Text(what, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+                    Text(what, style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
                 }
-                Text(time, style = MaterialTheme.typography.bodyMedium, color = Palette.TextFaint, fontWeight = FontWeight.Medium)
+                Text(time, Modifier.padding(end = 16.dp), style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
             }
-            if (i < ROUTINE.lastIndex) Hairline()
         }
-
-        SectionLabel("Help")
-        TextButton(onClick = onShowQuickStart, modifier = Modifier.padding(start = 8.dp).testTag("open_quick_start")) {
-            Text("Show the quick start guide", color = Palette.Text)
-        }
-
-        SectionLabel("Backup & export")
-        Text(
-            "Your list lives only on this phone and never syncs. Export a backup before reinstalling or switching phones.",
-            Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.bodyMedium, color = Palette.TextFaint,
-        )
-        backupSection()
-        SectionLabel("Danger zone")
-        TextButton(onClick = { confirmReset = true }, modifier = Modifier.padding(start = 8.dp).testTag("reset")) {
-            Text("Load sample grocery list", color = Palette.Red)
-        }
-        TextButton(
-            onClick = { confirmDeleteAll = true },
-            enabled = itemCount > 0,
-            modifier = Modifier.padding(start = 8.dp).testTag("delete_all"),
-        ) { Text("Delete all items", color = if (itemCount > 0) Palette.Red else Palette.TextFaint) }
     }
 
     editing?.let { r ->
         ReminderEditor(
             initial = r,
-            is24h = DateFormat.is24HourFormat(context),
+            is24h = is24h,
             onDismiss = { editing = null },
             onSave = { save(it); editing = null },
             onDelete = { onDeleteReminder(r.id); editing = null },
-        )
-    }
-
-    if (confirmDeleteAll) {
-        AlertDialog(
-            onDismissRequest = { confirmDeleteAll = false },
-            containerColor = Palette.Surface,
-            title = { Text("Delete all items?") },
-            text = {
-                Text(
-                    "All $itemCount items will be permanently removed. Reminders are kept. " +
-                        "This can't be undone.",
-                    color = Palette.TextDim,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { onDeleteAllItems(); confirmDeleteAll = false }, modifier = Modifier.testTag("confirm_delete_all")) {
-                    Text("Delete all", color = Palette.Red)
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmDeleteAll = false }) { Text("Cancel", color = Palette.TextDim) } },
-        )
-    }
-
-    if (confirmReset) {
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            containerColor = Palette.Surface,
-            title = { Text("Load the sample list?") },
-            text = {
-                Text(
-                    "Your items are replaced with 44 common Indian groceries, all set to Enough. Reminders are kept.",
-                    color = Palette.TextDim,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { onResetInventory(); confirmReset = false }, modifier = Modifier.testTag("confirm_reset")) {
-                    Text("Load", color = Palette.Red)
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel", color = Palette.TextDim) } },
         )
     }
 }
@@ -272,14 +198,10 @@ private fun ReminderEditor(
                     ),
                 )
                 Spacer(Modifier.height(16.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     DayOfWeek.entries.forEach { d ->
                         val on = d in days
-                        Pill(
-                            d.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                            on,
-                            Modifier.testTag("day_${d.name}"),
-                        ) { days = if (on) days - d else days + d }
+                        DayChip(d, on, Modifier.weight(1f)) { days = if (on) days - d else days + d }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -315,6 +237,25 @@ private fun ReminderEditor(
             }
         },
     )
+}
+
+/** One letter for the eye, the full day name for screen readers. */
+@Composable
+private fun DayChip(day: DayOfWeek, on: Boolean, modifier: Modifier, onToggle: () -> Unit) {
+    Box(
+        modifier.height(48.dp).clip(RoundedCornerShape(10.dp))
+            .background(if (on) Palette.Text else Palette.SurfaceHigh)
+            .toggleable(on, role = Role.Checkbox) { onToggle() }
+            .testTag("day_${day.name}"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            day.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+            Modifier.semantics { contentDescription = day.getDisplayName(TextStyle.FULL, Locale.getDefault()) },
+            style = MaterialTheme.typography.labelLarge,
+            color = if (on) Palette.Black else Palette.Text,
+        )
+    }
 }
 
 fun formatTime(hour: Int, minute: Int, is24h: Boolean): String =

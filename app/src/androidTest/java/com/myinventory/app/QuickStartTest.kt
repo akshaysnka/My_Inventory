@@ -9,7 +9,6 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -97,12 +96,12 @@ class QuickStartTest {
         }
     }
 
-    @Test fun canBeReopenedFromRoutineWithoutTheCheckbox() {
+    @Test fun canBeReopenedFromSettingsWithoutTheCheckbox() {
         prefs.edit().putBoolean(FirstRun.KEY_QUICK_START_DONE, true).commit()
         launch().use {
             assertGuideHidden()
             compose.onNodeWithTag("tab_ROUTINE").performClick()
-            compose.onNodeWithTag("open_quick_start").performScrollTo().performClick()
+            compose.tapSettings("open_quick_start")
             assertGuideShown()
             compose.onNodeWithTag("quick_start_dont_show").assertDoesNotExist()
             compose.onNodeWithTag("quick_start_continue").performClick()

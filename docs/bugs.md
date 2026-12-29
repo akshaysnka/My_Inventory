@@ -1,6 +1,6 @@
-# Bug log: v1.1 (export, import, Markdown, quantity)
+# Bug log
 
-Every bug found while building and testing v1.1, how it was found, and the fix.
+Every bug found while building and testing since v1.1, how it was found, and the fix.
 Status is **Fixed** only once the fix has been re-tested.
 
 | # | Found by | Bug | Impact | Fix | Status |
@@ -12,6 +12,10 @@ Status is **Fixed** only once the fix has been re-tested.
 | 5 | Upgrading the Pixel 9a: the screen-read copy of the list disagreed with the real export | Check dates showed only day and month ("Check 1 Aug"), so dates in 2027 and 2028 looked like this year's. Present since v1.0. | A far-off or mistyped check date can't be told apart from one this year. | Dates outside the current year now show the year ("Check 1 Aug 2028"), in the list, the attention section and the editor. | Fixed (unit test passes) |
 | 6 | Device tests on the Pixel 9a (8 failures), then reproduced by hand | In the Add/Edit item sheet, once the keyboard opens the sheet fills the screen and **Save and Cancel are hidden behind the keyboard**. The keyboard's ✓ key did nothing either: the code read the focus and keyboard handles from the main screen instead of the sheet's own window. Showed on the 9a, not on the 6a. | Adding an item meant closing the keyboard or scrolling just to find Save. | Save moved into the sheet header next to the title, where the keyboard can't cover it. ✓ now closes the keyboard (handles read inside the sheet). New test `keyboardDoneLeavesTheField`. | Fixed (real ✓ key checked on the 9a) |
 | 7 | v1.3 hands-on check of a fresh install (Pixel 6a) | With the new empty start, the Inventory header said **"All stocked up"** and Shopping said "Everything's stocked." for an empty list. (Already true after *Delete all items*; it now shows to every new user.) | Misleading first impression: nothing is tracked, yet it claims everything is stocked. | Empty list now says "No items yet" in the header, and Shopping says "No items yet. Add groceries in Inventory…". Unit and UI tests updated. | Fixed (re-tested on the 6a) |
+| 8 | v1.4 redesign, looking at the screens (Pixel 6a). All but two device tests had passed. | Titles, item names and tile counts were **black on black**. The redesign removed the Material Scaffold, which had been setting the default text colour. | Unreadable app. | The theme now sets the default text colour itself. New test `titlesAndNamesAreLightOnDark` checks actual pixels on every tab. | Fixed (checked by eye and by test) |
+| 9 | v1.4 hands-on check at the largest font size | "Enough", "Spice rack" and "Use first" were cut off in the edit sheet, tile labels and item details were truncated, and the Shopping badge was squashed. | Hard to use with a large system font. | The choices switch to two rows when they'd be too narrow, text may wrap at large sizes, and the badge has a fixed size. | Fixed (checked at 1.0, 1.3 and 2.0) |
+| 10 | v1.4 device test `addEditAndDeleteItem`, then seen by eye | In the Add/Edit sheet, scrolling down to the check date with the keyboard open took **Save and Cancel** off the top. | Had to scroll back up to save. | The header is pinned above the scrolling form. New test `saveStaysVisibleWhenTheFormScrolls`. | Fixed (checked by eye and by test) |
+| 11 | Code review while writing Undo (v1.4, before any release) | An Undo message still on screen after the same item was edited, or the list replaced, would have overwritten the newer change. | Lost edits. | Saving, importing, loading the sample and deleting all withdraw an older Undo. New test `savingAnEditWithdrawsAnOlderUndo`. | Fixed (test passes) |
 
 ## Test-harness problems (not app bugs)
 
@@ -64,6 +68,10 @@ against the app's own header counts and stops if they differ.
 | v1.3 device suite (43 tests incl. 5 new quick start tests) | Pixel 6a, Android 16 | 43/43 after fixing bug 7 |
 | v1.3 release: update over v1.2 with a 44-item list | Pixel 6a | List and reminder identical; guide not shown |
 | v1.3 release: fresh install | Pixel 6a | Guide once, then notification prompt; empty list; guide gone after restart; Import works |
+| v1.4 (redesign): unit tests | Laptop (JVM) | 41/41 |
+| v1.4 device suite, first two runs | Pixel 6a, Android 16 | 56/58, then 58/59: led to bug 10, plus one outdated text check in a test |
+| v1.4 device suite, final code, three consecutive runs | Pixel 6a, Android 16 | 60/60, 60/60, 60/60 |
+| v1.4 by eye: every screen, landscape, font sizes 1.3 and 2.0, animations off | Pixel 6a | Pass after fixing bugs 8 and 9 |
+| v1.4 release: update over v1.3 with a 44-item list, then export | Pixel 6a | List and reminder identical; Undo works |
 
-**Open bugs: none.** The v1.2 build's device tests ran on the Pixel 9a. The 6a passed the
-earlier build; bugs 5 and 6 were fixed after it was unplugged.
+**Open bugs: none.** v1.4 has not been run on the Pixel 9a (Android 17).

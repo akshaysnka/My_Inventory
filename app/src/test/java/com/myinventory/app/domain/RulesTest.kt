@@ -95,11 +95,25 @@ class RulesTest {
         assertEquals("Shopping list\n\nFridge\n• Dahi (out)\n\nPantry\n• Atta (low)", shareText(items))
     }
 
-    @Test fun filterByStatusAndQuery() {
+    @Test fun filterByTileAndQuery() {
         val items = listOf(item("Toor dal", Status.LOW), item("Moong dal"), item("Rice", Status.LOW))
-        assertEquals(listOf("Toor dal"), filterItems(items, Status.LOW, "dal").map { it.name })
-        assertEquals(2, filterItems(items, null, "DAL").size)
-        assertEquals(3, filterItems(items, null, "  ").size)
+        assertEquals(listOf("Toor dal"), filterItems(items, QuickFilter.TO_BUY, "dal", today).map { it.name })
+        assertEquals(2, filterItems(items, null, "DAL", today).size)
+        assertEquals(3, filterItems(items, null, "  ", today).size)
+    }
+
+    @Test fun tilesCountAndFilterTheSameItems() {
+        val items = listOf(
+            item("Low", Status.LOW), item("Out", Status.OUT), item("Use", Status.USE_FIRST), item("Fine"),
+            item("Due", checkDate = today), item("Overdue use", Status.USE_FIRST, checkDate = today.minusDays(3)),
+            item("Later", checkDate = today.plusDays(1)),
+        )
+        fun names(f: QuickFilter) = filterItems(items, f, "", today).map { it.name }
+        assertEquals(listOf("Low", "Out"), names(QuickFilter.TO_BUY))
+        assertEquals(listOf("Use", "Overdue use"), names(QuickFilter.USE_FIRST))
+        assertEquals(listOf("Due", "Overdue use"), names(QuickFilter.CHECK_DUE))
+        QuickFilter.entries.forEach { assertEquals(names(it).size, it.count(items, today)) }
+        assertEquals(shoppingList(items).size, QuickFilter.TO_BUY.count(items, today))
     }
 
     @Test fun displayDateShowsYearOnlyWhenNotThisYear() {

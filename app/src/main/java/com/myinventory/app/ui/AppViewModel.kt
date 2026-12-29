@@ -18,18 +18,27 @@ import com.myinventory.app.domain.Status
 import com.myinventory.app.domain.decodeBackup
 import com.myinventory.app.domain.encodeBackup
 import com.myinventory.app.domain.markdownReport
+import com.myinventory.app.domain.needsBuying
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+/**
+ * A short message for the toast. [undo] holds the items as they were before the change, so Undo can put them back.
+ * The id makes two identical texts in a row still count as two messages.
+ */
+data class UiMessage(val text: String, val undo: List<Item>? = null, val id: Long = System.nanoTime())
+
 /** A parsed backup waiting for the user to confirm the replace. */
-/** The id makes two identical texts in a row still count as two messages. */
-data class UiMessage(val text: String, val id: Long = System.nanoTime())
 
 data class ImportPreview(
     val items: List<Item>,
@@ -68,14 +77,66 @@ class AppViewModel(private val app: Application, private val repo: Repository) :
         viewModelScope.launch { repo.rescheduleAll() }
     }
 
-    fun setStatus(id: Long, status: Status) = launch { repo.setStatus(id, status) }
-    fun markBought(id: Long) = launch { repo.markBought(id) }
-    fun markAllBought() = launch { repo.markAllBought() }
-    fun setCheckDate(id: Long, date: LocalDate?) = launch { repo.setCheckDate(id, date) }
-    fun saveItem(item: Item) = launch { repo.saveItem(item) }
-    fun deleteItem(id: Long) = launch { repo.deleteItem(id) }
-    fun deleteAllItems() = launch { repo.deleteAllItems() }
-    fun resetInventory() = launch { repo.resetInventory() }
+    private val _justBought = MutableStateFlow<Map<Long, Item>>(emptyMap())
+    /**
+     * Items ticked off a moment ago, as they were before. They are already saved as bought; the Shopping list
+     * keeps showing them ticked briefly so it's clear what happened.
+     */
+    val justBought: StateFlow<Map<Long, Item>> = _justBought.asStateFlow()
+
+    fun setStatus(id: Long, status: Status) = edit {
+        val before = repo.item(id) ?: return@edit
+        if (before.status == status) return@edit
+        repo.setStatus(id, status)
+        offerUndo("${before.name} set to ${status.label}", listOf(before))
+    }
+
+    fun markBought(id: Long) = edit {
+        val before = repo.item(id) ?: return@edit
+        if (!before.needsBuying) return@edit
+        _justBought.update { it + (id to before) }
+        repo.markBought(id)
+        offerUndo("${before.name} bought", listOf(before))
+        viewModelScope.launch {
+            delay(BOUGHT_LINGER_MS)
+            _justBought.update { it - id }
+        }
+    }
+
+    fun markAllBought() = edit {
+        val before = repo.allItems().filter { it.needsBuying }
+        if (before.isEmpty()) return@edit
+        repo.markAllBought()
+        offerUndo("${count(before.size, "item")} marked bought", before)
+    }
+
+    /** Clears a due check date ("Checked" in Needs attention). */
+    fun clearCheck(id: Long) = edit {
+        val before = repo.item(id) ?: return@edit
+        repo.setCheckDate(id, null)
+        offerUndo("${before.name} checked", listOf(before))
+    }
+
+    fun deleteItem(id: Long) = edit {
+        val before = repo.item(id) ?: return@edit
+        repo.deleteItem(id)
+        offerUndo("${before.name} deleted", listOf(before))
+    }
+
+    fun undo(items: List<Item>) = edit {
+        _justBought.update { it - items.map(Item::id).toSet() }
+        repo.restore(items)
+    }
+
+    // These change items without an Undo of their own, so an older Undo must not stay on screen:
+    // tapping it would overwrite the newer change.
+    fun saveItem(item: Item) = edit { dropUndo(); repo.saveItem(item) }
+    fun deleteAllItems() = edit { dropUndo(); repo.deleteAllItems() }
+    fun resetInventory() = edit { dropUndo(); repo.resetInventory() }
+
+    private fun offerUndo(text: String, before: List<Item>) { _message.value = UiMessage(text, undo = before) }
+    private fun dropUndo() { _message.update { if (it?.undo != null) null else it } }
+
     fun saveReminder(r: Reminder) = launch { repo.saveReminder(r) }
     fun deleteReminder(id: Long) = launch { repo.deleteReminder(id) }
     /** Clears [shown] only if no newer message replaced it meanwhile. */
@@ -117,7 +178,7 @@ class AppViewModel(private val app: Application, private val repo: Repository) :
         val p = _pendingImport.value ?: return
         _pendingImport.value = null
         io("Import failed. Your list was not changed.") {
-            repo.replaceAll(p.items, p.reminders)
+            lock.withLock { dropUndo(); repo.replaceAll(p.items, p.reminders) }
             showMessage(
                 "Imported ${p.items.size} item${if (p.items.size == 1) "" else "s"} and " +
                     "${p.reminders.size} reminder${if (p.reminders.size == 1) "" else "s"}",
@@ -130,6 +191,10 @@ class AppViewModel(private val app: Application, private val repo: Repository) :
 
     private fun launch(block: suspend () -> Unit) { viewModelScope.launch { block() } }
 
+    /** Item changes run one at a time, so each Undo captures the state right before its own change. */
+    private val lock = Mutex()
+    private fun edit(block: suspend () -> Unit) { viewModelScope.launch { lock.withLock { block() } } }
+
     private fun io(failure: String?, block: suspend () -> Unit) {
         if (_busy.value) return
         _busy.value = true
@@ -141,6 +206,9 @@ class AppViewModel(private val app: Application, private val repo: Repository) :
     }
 
     companion object {
+        /** Long enough to see the tick, short enough not to feel slow. */
+        const val BOUGHT_LINGER_MS = 600L
+
         val Factory = viewModelFactory {
             initializer {
                 val app = this[androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as InventoryApp

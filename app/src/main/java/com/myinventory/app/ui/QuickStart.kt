@@ -37,7 +37,7 @@ import com.myinventory.app.ui.theme.Palette
 import com.myinventory.app.ui.theme.color
 
 /**
- * Full-screen guide shown on a new install, or from Routine. [askToHide] shows the "Don't show this again"
+ * Full-screen guide shown on a new install, or from Settings. [askToHide] shows the "Don't show this again"
  * box (first run only). [onClose] gets true when the guide should never show by itself again.
  * Back closes it for now without saving anything.
  */
@@ -71,7 +71,7 @@ fun QuickStart(askToHide: Boolean, onClose: (dontShowAgain: Boolean) -> Unit) {
                         }
                     }
                 }
-                Step(3, "Your shopping list builds itself", "Low and Out items appear in Shopping. Tap Bought when you've restocked.")
+                Step(3, "Your shopping list builds itself", "Low and Out items appear in Shopping. Tick them off as you buy them.")
                 Step(
                     4, "Stay on top of it",
                     "Add check dates to perishables and they're flagged when due. Set reminders in Routine; " +
@@ -79,10 +79,10 @@ fun QuickStart(askToHide: Boolean, onClose: (dontShowAgain: Boolean) -> Unit) {
                 )
                 Step(
                     5, "Your list stays on this phone",
-                    "Nothing is sent anywhere. Export a backup in Routine before reinstalling or switching phones.",
+                    "Nothing is sent anywhere. Export a backup in Settings before reinstalling or switching phones.",
                 )
                 Text(
-                    "Want a head start? Routine → Load sample grocery list adds 44 common Indian groceries.",
+                    "Want a head start? Routine → Settings → Load sample grocery list adds 44 common Indian groceries.",
                     Modifier.padding(top = 4.dp, bottom = 16.dp),
                     style = MaterialTheme.typography.bodyMedium, color = Palette.TextFaint,
                 )

@@ -20,7 +20,7 @@ Notes for building, testing and releasing Inventory. For what the app does, see 
 app/src/main/java/com/myinventory/app/
 ├── domain/      Plain Kotlin: model, rules (shopping list, check dates), backup, Markdown
 ├── data/        Room database, repository, file reading/writing
-├── ui/          Compose screens: Inventory, Shopping, Routine, item editor
+├── ui/          Compose screens: Inventory, Shopping, Routine, Settings, item editor
 └── reminders/   Alarm scheduling, notifications, boot receiver
 app/src/test/          Unit tests for the domain rules (run on the computer)
 app/src/androidTest/   UI, database and migration tests (run on a phone)
@@ -41,7 +41,7 @@ Other docs: [design spec](superpowers/specs/), [bug log](bugs.md),
 
 ## Backing up before an update
 
-Routine tab → **Backup & export → Export backup** saves `inventory-backup-<date>.json`
+**Routine → Settings → Export backup** saves `inventory-backup-<date>.json`
 (items, statuses, quantities, check dates, reminders). **Import backup** loads it back and
 replaces the current list after a confirmation. Do this before any risky update.
 

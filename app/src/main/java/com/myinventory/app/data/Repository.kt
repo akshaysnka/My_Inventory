@@ -22,6 +22,10 @@ class Repository(
     val reminders: Flow<List<Reminder>> = reminderDao.observeAll().map { list -> list.map { it.toDomain() } }
 
     suspend fun allItems(): List<Item> = itemDao.getAll().map { it.toDomain() }
+    suspend fun item(id: Long): Item? = itemDao.get(id)?.toDomain()
+
+    /** Undo: writes [items] back as they were before the change, re-creating any that were deleted. */
+    suspend fun restore(items: List<Item>) = itemDao.upsertAll(items.map { it.toEntity(now()) })
     suspend fun reminder(id: Long): Reminder? = reminderDao.get(id)?.toDomain()
 
     /** Marking an item Out means nothing is left, so any quantity note is cleared. */

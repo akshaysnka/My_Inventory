@@ -6,8 +6,8 @@ listed roughly by how useful they'd be for your routine.
 ## Backups and safety
 1. **Automatic weekly backup.** Save a backup file to a folder you choose every Sunday, keeping the
    last few. This removes "remember to export before updating".
-2. **Undo for big actions.** A 10-second "Undo" on the snackbar after Delete all, Reset, Mark all
-   as bought and Import, instead of relying on confirmation dialogs alone.
+2. **Undo for Delete all, Load sample and Import.** Since v1.4 there is Undo for status changes,
+   Bought, Mark all as bought, Checked and deleting one item; these three still only ask first.
 3. **Merge import.** Besides "Replace", an option to add only items that aren't already on the list
    (matched by name and location). Useful for combining lists from two phones.
 4. **Backup reminder before updates.** When the app starts after an update, offer to export a backup

@@ -1,12 +1,17 @@
 package com.myinventory.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.imePadding
@@ -75,93 +80,84 @@ fun ItemEditor(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Palette.Surface,
-        dragHandle = null,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = Color(0xFF5A5A5E)) },
     ) {
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 20.dp)
-                .navigationBarsPadding().imePadding(),
-        ) {
+        Column(Modifier.navigationBarsPadding().imePadding()) {
             // Read these inside the sheet: it is its own window with its own focus. Read outside, they
             // pointed at the main screen and the keyboard's ✓ did nothing (bug 6).
             val focusManager = LocalFocusManager.current
             val keyboard = LocalSoftwareKeyboardController.current
             fun hideKeyboard() { keyboard?.hide(); focusManager.clearFocus() }
-            // Save sits in the header so the keyboard can never cover it (bug 6).
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (isNew) "Add item" else "Edit item", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Button(
-                    onClick = {
-                        onSave(initial.copy(name = name.trim(), location = location, status = status, checkDate = checkDate, quantity = quantity))
-                    },
-                    enabled = name.isNotBlank(),
-                    modifier = Modifier.testTag("editor_save"),
-                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Text, contentColor = Palette.Black),
-                ) { Text("Save") }
-            }
-            Spacer(Modifier.height(16.dp))
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = capCodePoints(it, MAX_NAME_LENGTH) },
-                modifier = Modifier.fillMaxWidth().testTag("editor_name"),
-                placeholder = { Text("Name", color = Palette.TextFaint) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { hideKeyboard() }),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = Palette.Divider,
-                    focusedBorderColor = Palette.TextFaint,
-                    cursorColor = Palette.Text,
-                ),
-            )
-            EditorLabel("Where")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Location.entries.forEach { l ->
-                    Pill(l.label, location == l, Modifier.testTag("editor_loc_${l.name}")) { location = l }
-                }
-            }
-            EditorLabel("Status")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Status.entries.forEach { s ->
-                    Pill(s.label, status == s, Modifier.testTag("editor_status_${s.name}"), dot = s.color) { status = s }
-                }
-            }
-            EditorLabel("Quantity left (optional)")
-            OutlinedTextField(
-                value = if (status == Status.OUT) "" else quantity,
-                onValueChange = { quantity = capCodePoints(it, MAX_QUANTITY_LENGTH) },
-                enabled = status != Status.OUT,
-                modifier = Modifier.fillMaxWidth().testTag("editor_quantity"),
-                placeholder = { Text(if (status == Status.OUT) "Nothing left (Out)" else "e.g. 500 g, 2 packets, half tub", color = Palette.TextFaint) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { hideKeyboard() }),
-                supportingText = { Text("Cleared when marked Out or bought.", color = Palette.TextFaint) },
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedBorderColor = Palette.Divider,
-                    focusedBorderColor = Palette.TextFaint,
-                    disabledBorderColor = Palette.Divider,
-                    cursorColor = Palette.Text,
-                ),
-            )
-            EditorLabel("Check date")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("None", checkDate == null, Modifier.testTag("editor_check_none")) { checkDate = null }
-                Pill("In 2 days", checkDate == today.plusDays(2), Modifier.testTag("editor_check_2d")) { checkDate = today.plusDays(2) }
-                Pill("In 1 week", checkDate == today.plusWeeks(1), Modifier.testTag("editor_check_1w")) { checkDate = today.plusWeeks(1) }
-                val custom = checkDate?.takeIf { it != today.plusDays(2) && it != today.plusWeeks(1) }
-                Pill(custom?.short(today) ?: "Pick date…", custom != null, Modifier.testTag("editor_check_pick")) { pickingDate = true }
-            }
-            Spacer(Modifier.height(28.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (!isNew) {
-                    TextButton(onClick = onDelete, modifier = Modifier.testTag("editor_delete")) {
-                        Text("Delete", color = Palette.Red)
+            val canSave = name.isNotBlank()
+            // Cancel left, title centred, Save right. Pinned above the scrolling form, so neither the keyboard
+            // (bug 6) nor scrolling (bug 10) can take Save away.
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    TextButton(onClick = onDismiss, modifier = Modifier.testTag("editor_cancel")) {
+                        Text("Cancel", style = MaterialTheme.typography.bodyLarge, color = Palette.Text)
                     }
                 }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = onDismiss) { Text("Cancel", color = Palette.TextDim) }
+                Text(if (isNew) "Add item" else "Edit item", style = MaterialTheme.typography.titleMedium)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    TextButton(
+                        onClick = {
+                            onSave(initial.copy(name = name.trim(), location = location, status = status, checkDate = checkDate, quantity = quantity))
+                        },
+                        enabled = canSave,
+                        modifier = Modifier.testTag("editor_save"),
+                    ) {
+                        Text(
+                            "Save",
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                            color = if (canSave) Palette.Text else Palette.TextFaint,
+                        )
+                    }
+                }
+            }
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            ) {
+                FilledField(
+                    value = name,
+                    onValueChange = { name = capCodePoints(it, MAX_NAME_LENGTH) },
+                    placeholder = "Name",
+                    tag = "editor_name",
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { hideKeyboard() }),
+                )
+                EditorLabel("Where")
+                Segmented(Location.entries, location, { it.label }, { "editor_loc_${it.name}" }, { location = it })
+                EditorLabel("Status")
+                Segmented(Status.entries, status, { it.label }, { "editor_status_${it.name}" }, { status = it }, dot = { it.color })
+                EditorLabel("Quantity left (optional)")
+                FilledField(
+                    value = if (status == Status.OUT) "" else quantity,
+                    onValueChange = { quantity = capCodePoints(it, MAX_QUANTITY_LENGTH) },
+                    enabled = status != Status.OUT,
+                    placeholder = if (status == Status.OUT) "Nothing left (Out)" else "e.g. 500 g, 2 packets, half tub",
+                    tag = "editor_quantity",
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { hideKeyboard() }),
+                )
+                Text(
+                    "Cleared when the item runs out or you buy more.",
+                    Modifier.padding(start = 4.dp, top = 6.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Palette.TextDim,
+                )
+                EditorLabel("Check date")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Capsule("None", Modifier.testTag("editor_check_none"), selected = checkDate == null) { checkDate = null }
+                    Capsule("2 days", Modifier.testTag("editor_check_2d"), selected = checkDate == today.plusDays(2)) { checkDate = today.plusDays(2) }
+                    Capsule("1 week", Modifier.testTag("editor_check_1w"), selected = checkDate == today.plusWeeks(1)) { checkDate = today.plusWeeks(1) }
+                    val custom = checkDate?.takeIf { it != today.plusDays(2) && it != today.plusWeeks(1) }
+                    Capsule(custom?.short(today) ?: "Pick date…", Modifier.testTag("editor_check_pick"), selected = custom != null) { pickingDate = true }
+                }
+                if (!isNew) {
+                    Spacer(Modifier.height(28.dp))
+                    WideButton("Delete item", "editor_delete", color = Palette.Red, background = Palette.SurfaceHigh, onClick = onDelete)
+                }
             }
         }
     }
@@ -198,6 +194,6 @@ fun ItemEditor(
 @Composable
 private fun EditorLabel(text: String) {
     Spacer(Modifier.height(20.dp))
-    Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = Palette.TextDim)
+    Text(text, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = Palette.TextDim)
     Spacer(Modifier.height(8.dp))
 }

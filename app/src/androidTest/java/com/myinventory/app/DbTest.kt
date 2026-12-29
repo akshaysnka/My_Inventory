@@ -69,6 +69,19 @@ class DbTest {
         assertNull(repo.items.first().first { it.id == dal.id }.checkDate)
     }
 
+    @Test fun restorePutsChangedAndDeletedItemsBackAsTheyWere() = runBlocking {
+        val a = repo.saveItem(Item(name = "Milk", location = Location.FRIDGE, status = Status.LOW, quantity = "1 l", checkDate = LocalDate.of(2027, 1, 2)))
+        val b = repo.saveItem(Item(name = "Atta", location = Location.PANTRY, status = Status.OUT))
+        val before = repo.allItems()
+        repo.markBought(a)
+        repo.deleteItem(b)
+        repo.restore(before)
+        fun key(l: List<Item>) = l.map { it.copy(updatedAt = 0) }.sortedBy { it.id }
+        assertEquals(key(before), key(repo.allItems()))
+        // A restored id must not be handed out again.
+        assertTrue(repo.saveItem(Item(name = "Rice", location = Location.PANTRY)) > maxOf(a, b))
+    }
+
     @Test fun addEditDeleteItemAndReset() = runBlocking {
         val id = repo.saveItem(Item(name = " Okra ", location = Location.FRIDGE, status = Status.USE_FIRST))
         assertEquals("Okra", repo.items.first().first { it.id == id }.name)

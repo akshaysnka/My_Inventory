@@ -60,7 +60,7 @@ class QuantityUiTest {
         assertEquals("250 g", okra.quantity)
         search("Okra")
         rule.waitFor(hasTestTag("details_${okra.id}"))
-        rule.onNodeWithTag("details_${okra.id}", useUnmergedTree = true).assertTextContains("250 g left")
+        rule.onNodeWithTag("details_${okra.id}", useUnmergedTree = true).assertTextContains("250 g left", substring = true)
         rule.goToTab("SHOPPING")
         rule.waitFor(hasTestTag("shop_details_${okra.id}"))
         rule.onNodeWithTag("shop_details_${okra.id}").assertTextContains("Low · 250 g left")

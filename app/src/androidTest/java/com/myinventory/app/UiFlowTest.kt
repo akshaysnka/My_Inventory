@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -97,7 +98,6 @@ class UiFlowTest {
         waitFor(hasTestTag("shop_$dahi"))
         waitFor(hasTestTag("shop_$atta"))
         rule.onNodeWithTag("all_bought").performClick()
-        rule.onNodeWithTag("confirm_all_bought").performClick()
         rule.waitUntil(5_000) { rule.onAllNodes(hasText("Everything's stocked.")).fetchSemanticsNodes().isNotEmpty() }
     }
 
@@ -126,7 +126,7 @@ class UiFlowTest {
         rule.onNodeWithTag("editor_name").performTextInput("Bhindi")
         rule.onNodeWithTag("editor_loc_FRIDGE").performClick()
         rule.onNodeWithTag("editor_status_USE_FIRST").performClick()
-        rule.onNodeWithTag("editor_check_2d").performClick()
+        rule.onNodeWithTag("editor_check_2d").performScrollTo().performClick() // below the keyboard until scrolled
         rule.onNodeWithTag("editor_save").performClick()
         rule.waitUntil(5_000) { runBlocking { repo.allItems().any { it.name == "Bhindi" } } }
         val added = runBlocking { repo.allItems().first { it.name == "Bhindi" } }
@@ -164,12 +164,11 @@ class UiFlowTest {
 
     @Test fun deleteAllItemsWithConfirmation() {
         rule.onNodeWithTag("tab_ROUTINE").performClick()
-        rule.onNodeWithTag("routine").performScrollToNode(hasTestTag("delete_all"))
-        rule.onNodeWithTag("delete_all").performClick()
+        rule.tapSettings("delete_all")
         rule.onNodeWithText("Cancel").performClick()
         assertTrue(runBlocking { repo.allItems().isNotEmpty() })
 
-        rule.onNodeWithTag("delete_all").performClick()
+        rule.tapSettings("delete_all")
         rule.onNodeWithTag("confirm_delete_all").performClick()
         rule.waitUntil(5_000) { runBlocking { repo.allItems().isEmpty() } }
         assertTrue(runBlocking { repo.reminders.first().isNotEmpty() })
@@ -180,10 +179,9 @@ class UiFlowTest {
         rule.onNodeWithTag("tab_SHOPPING").performClick()
         waitFor(hasText("No items yet."))
 
-        // The sample list is opt-in now: load it back from Routine.
+        // The sample list is opt-in: load it back from Settings.
         rule.onNodeWithTag("tab_ROUTINE").performClick()
-        rule.onNodeWithTag("routine").performScrollToNode(hasTestTag("reset"))
-        rule.onNodeWithText("Load sample grocery list").performClick()
+        rule.tapSettings("reset")
         rule.onNodeWithTag("confirm_reset").performClick()
         rule.waitUntil(5_000) { runBlocking { repo.allItems().size == com.myinventory.app.domain.DEFAULT_ITEMS.size } }
         rule.onNodeWithTag("tab_INVENTORY").performClick()

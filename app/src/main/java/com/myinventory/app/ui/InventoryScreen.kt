@@ -1,34 +1,39 @@
 package com.myinventory.app.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,12 +43,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.myinventory.app.domain.Item
+import com.myinventory.app.domain.Location
+import com.myinventory.app.domain.QuickFilter
 import com.myinventory.app.domain.Status
 import com.myinventory.app.domain.attention
+import com.myinventory.app.domain.count
 import com.myinventory.app.domain.filterItems
 import com.myinventory.app.domain.groupByLocation
 import com.myinventory.app.domain.isCheckDue
@@ -52,10 +72,18 @@ import com.myinventory.app.ui.theme.Palette
 import com.myinventory.app.ui.theme.color
 import java.time.LocalDate
 
+private val QuickFilter.tint: Color
+    get() = when (this) {
+        QuickFilter.TO_BUY -> Palette.Amber
+        QuickFilter.USE_FIRST -> Palette.Purple
+        QuickFilter.CHECK_DUE -> Palette.Cyan
+    }
+
 @Composable
 fun InventoryScreen(
     items: List<Item>,
     today: LocalDate,
+    bottomPadding: androidx.compose.ui.unit.Dp,
     onStatus: (Long, Status) -> Unit,
     onClearCheck: (Long) -> Unit,
     onSave: (Item) -> Unit,
@@ -63,67 +91,73 @@ fun InventoryScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filterName by rememberSaveable { mutableStateOf<String?>(null) }
-    val filter = filterName?.let { Status.valueOf(it) }
+    val filter = filterName?.let { QuickFilter.valueOf(it) }
     var editing by remember { mutableStateOf<Item?>(null) }
+    val haptics = LocalHapticFeedback.current
 
     val needs = attention(items, today)
-    val shown = filterItems(items, filter, query)
-    val groups = groupByLocation(shown)
+    val groups = groupByLocation(filterItems(items, filter, query, today))
     val browsing = filter == null && query.isBlank()
+    fun setStatus(id: Long, s: Status) {
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        onStatus(id, s)
+    }
 
-    Box(Modifier.fillMaxSize()) {
-        LazyColumn(
-            Modifier.fillMaxSize().testTag("inventory_list"),
-            contentPadding = PaddingValues(bottom = 96.dp),
-        ) {
-            item { ScreenHeader("Inventory", summary(items, today)) }
-            item {
-                SearchField(query) { query = it }
+    LazyColumn(
+        Modifier.fillMaxSize().testTag("inventory_list"),
+        contentPadding = PaddingValues(bottom = bottomPadding + 24.dp),
+    ) {
+        item(key = "header") {
+            LargeHeader("Inventory", summary(items, today)) {
+                CircleIconButton(Icons.Default.Add, "Add item", "add_item") {
+                    editing = Item(name = "", location = Location.FRIDGE)
+                }
+            }
+        }
+        item(key = "search") { SearchField(query) { query = it } }
+        if (items.isNotEmpty()) {
+            item(key = "tiles") {
                 Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp).height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Pill("All", filter == null, Modifier.testTag("filter_ALL")) { filterName = null }
-                    Status.entries.forEach { s ->
-                        Pill(s.label, filter == s, Modifier.testTag("filter_${s.name}"), dot = s.color) {
-                            filterName = if (filter == s) null else s.name
+                    QuickFilter.entries.forEach { f ->
+                        Tile(f, f.count(items, today), selected = filter == f, Modifier.weight(1f).fillMaxHeight()) {
+                            filterName = if (filter == f) null else f.name
                         }
                     }
                 }
             }
-            if (browsing && needs.isNotEmpty()) {
-                item { SectionLabel("Needs attention", needs.size.toString()) }
-                items(needs, key = { "a${it.id}" }) { item ->
-                    AttentionRow(item, today, onOpen = { editing = item }, onChecked = { onClearCheck(item.id) })
-                }
-            }
-            groups.forEach { (loc, its) ->
-                item(key = "h${loc.name}") { SectionLabel(loc.label, its.size.toString()) }
-                its.forEachIndexed { i, item ->
-                    item(key = item.id) {
-                        ItemRow(item, today, onOpen = { editing = item }, onStatus = { onStatus(item.id, it) })
-                        if (i < its.lastIndex) Hairline()
-                    }
-                }
-            }
-            if (groups.isEmpty()) {
-                item {
-                    Text(
-                        if (items.isEmpty()) "No items yet. Tap + to add one." else "No items match.",
-                        Modifier.fillMaxWidth().padding(40.dp),
-                        color = Palette.TextDim,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+        }
+        if (browsing && needs.isNotEmpty()) {
+            item(key = "h_attention") { SectionTitle("Needs attention", needs.size.toString(), listMotion()) }
+            itemsIndexed(needs, key = { _, it -> "a${it.id}" }) { i, item ->
+                AttentionRow(
+                    item, today, first = i == 0, last = i == needs.lastIndex, modifier = listMotion(),
+                    onOpen = { editing = item }, onChecked = { onClearCheck(item.id) },
+                )
             }
         }
-        FloatingActionButton(
-            onClick = { editing = Item(name = "", location = com.myinventory.app.domain.Location.FRIDGE) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp).testTag("add_item"),
-            containerColor = Palette.Text,
-            contentColor = Palette.Black,
-            shape = RoundedCornerShape(18.dp),
-        ) { Icon(Icons.Default.Add, contentDescription = "Add item") }
+        groups.forEach { (loc, its) ->
+            item(key = "h${loc.name}") { SectionTitle(loc.label, its.size.toString(), listMotion()) }
+            itemsIndexed(its, key = { _, it -> it.id }) { i, item ->
+                ItemRow(
+                    item, today, first = i == 0, last = i == its.lastIndex, modifier = listMotion(),
+                    onOpen = { editing = item }, onStatus = { setStatus(item.id, it) },
+                )
+            }
+        }
+        if (groups.isEmpty()) {
+            item(key = "empty") {
+                Text(
+                    if (items.isEmpty()) "No items yet. Tap + to add one." else "No items match.",
+                    Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp),
+                    color = Palette.TextDim,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
 
     editing?.let { item ->
@@ -139,82 +173,117 @@ fun InventoryScreen(
 
 @Composable
 private fun SearchField(value: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
+    FilledField(
         value = value,
         onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).testTag("search"),
-        placeholder = { Text("Search", color = Palette.TextFaint) },
-        leadingIcon = { Icon(Icons.Default.Search, null, tint = Palette.TextFaint) },
-        trailingIcon = {
-            if (value.isNotEmpty()) IconButton(onClick = { onChange("") }) {
-                Icon(Icons.Default.Close, "Clear search", tint = Palette.TextDim)
-            }
+        placeholder = "Search",
+        tag = "search",
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        background = Palette.Surface,
+        height = 44,
+        leading = { Icon(Icons.Default.Search, null, tint = Palette.TextFaint, modifier = Modifier.size(20.dp)) },
+        trailing = if (value.isEmpty()) null else {
+            { IconButton(onClick = { onChange("") }) { Icon(Icons.Default.Close, "Clear search", tint = Palette.TextDim, modifier = Modifier.size(18.dp)) } }
         },
-        singleLine = true,
-        shape = RoundedCornerShape(14.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            unfocusedBorderColor = Palette.Divider,
-            focusedBorderColor = Palette.TextFaint,
-            unfocusedContainerColor = Palette.Surface,
-            focusedContainerColor = Palette.Surface,
-            cursorColor = Palette.Text,
-        ),
+    )
+}
+
+/** A shortcut tile: tap to show only these items, tap again to show everything. */
+@Composable
+private fun Tile(f: QuickFilter, n: Int, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val scale = pressScale(source, 0.95f)
+    val bg by animateColorAsState(if (selected) Palette.SurfaceHigh else Palette.Surface, tween(160), label = "tile")
+    Column(
+        modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(14.dp))
+            .background(bg)
+            .border(1.5.dp, if (selected) f.tint else Color.Transparent, RoundedCornerShape(14.dp))
+            .toggleable(selected, interactionSource = source, indication = ripple(), role = Role.Switch) { onClick() }
+            .testTag("filter_${f.name}")
+            .padding(12.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(26.dp).clip(CircleShape).background(f.tint), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(Palette.Black))
+            }
+            Spacer(Modifier.weight(1f))
+            Text("$n", style = MaterialTheme.typography.headlineMedium.copy(fontSize = MaterialTheme.typography.titleLarge.fontSize * 1.2f))
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(f.label, style = MaterialTheme.typography.labelLarge, color = Palette.TextDim, maxLines = linesForFont(), overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** "Low", "Enough · 500 g left · Check due 27 Dec": the status in words, so colour is never the only clue. */
+@Composable
+private fun StatusLine(item: Item, today: LocalDate, detailsTag: String?) {
+    val due = isCheckDue(item, today)
+    val details = listOfNotNull(
+        item.quantity?.let { "$it left" },
+        item.checkDate?.let { d -> if (due) "Check due ${d.short(today)}" else "Check ${d.short(today)}" },
+    )
+    Text(
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = item.status.color, fontWeight = FontWeight.SemiBold)) { append(item.status.label) }
+            details.forEach { append(" · $it") }
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = Palette.TextDim,
+        maxLines = linesForFont(),
+        overflow = TextOverflow.Ellipsis,
+        modifier = if (detailsTag != null && details.isNotEmpty()) Modifier.testTag(detailsTag) else Modifier,
     )
 }
 
 @Composable
-private fun ItemRow(item: Item, today: LocalDate, onOpen: () -> Unit, onStatus: (Status) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp).heightIn(min = 56.dp).testTag("row_${item.id}"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+private fun ItemRow(
+    item: Item,
+    today: LocalDate,
+    first: Boolean,
+    last: Boolean,
+    modifier: Modifier,
+    onOpen: () -> Unit,
+    onStatus: (Status) -> Unit,
+) {
+    GroupRow(first, last, modifier.testTag("row_${item.id}")) {
         Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpen).padding(vertical = 6.dp),
+            Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen).padding(start = 16.dp, top = 9.dp, bottom = 9.dp, end = 4.dp),
         ) {
-            Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val due = isCheckDue(item, today)
-            val details = listOfNotNull(
-                item.quantity?.let { "$it left" },
-                item.checkDate?.let { d -> if (due) "Check due · ${d.short(today)}" else "Check ${d.short(today)}" },
-            )
-            if (details.isNotEmpty()) {
-                Text(
-                    details.joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (due) Palette.Amber else Palette.TextFaint,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("details_${item.id}"),
-                )
-            }
+            Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = linesForFont(), overflow = TextOverflow.Ellipsis)
+            StatusLine(item, today, "details_${item.id}")
         }
-        StatusDots(item.id, item.name, item.status, onStatus)
+        Box(Modifier.padding(end = 4.dp)) { StatusDots(item.id, item.name, item.status, onStatus) }
     }
 }
 
 @Composable
-private fun AttentionRow(item: Item, today: LocalDate, onOpen: () -> Unit, onChecked: () -> Unit) {
+private fun AttentionRow(
+    item: Item,
+    today: LocalDate,
+    first: Boolean,
+    last: Boolean,
+    modifier: Modifier,
+    onOpen: () -> Unit,
+    onChecked: () -> Unit,
+) {
     val due = isCheckDue(item, today)
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 20.dp, end = 12.dp).height(52.dp)
-            .testTag("attention_${item.id}"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Dot(if (due) Palette.Amber else Status.USE_FIRST.color, size = 8)
-        Spacer(Modifier.padding(start = 12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(item.name, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                buildList {
-                    if (item.status == Status.USE_FIRST) add("Use first")
-                    if (due) add("Check due ${item.checkDate!!.short(today)}")
-                }.joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Palette.TextDim,
-            )
+    GroupRow(first, last, modifier.testTag("attention_${item.id}")) {
+        Row(
+            Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen).padding(start = 16.dp, top = 9.dp, bottom = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Dot(if (item.status == Status.USE_FIRST) Status.USE_FIRST.color else Palette.Cyan, size = 10)
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = linesForFont(), overflow = TextOverflow.Ellipsis)
+                StatusLine(item, today, detailsTag = null)
+            }
         }
-        if (due) TextButton(onClick = onChecked, modifier = Modifier.testTag("checked_${item.id}")) {
-            Text("Checked", color = Palette.Text)
+        if (due) {
+            Capsule("Checked", Modifier.padding(horizontal = 12.dp).testTag("checked_${item.id}"), onClick = onChecked)
         }
     }
 }
