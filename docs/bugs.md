@@ -73,5 +73,6 @@ against the app's own header counts and stops if they differ.
 | v1.4 device suite, final code, three consecutive runs | Pixel 6a, Android 16 | 60/60, 60/60, 60/60 |
 | v1.4 by eye: every screen, landscape, font sizes 1.3 and 2.0, animations off | Pixel 6a | Pass after fixing bugs 8 and 9 |
 | v1.4 release: update over v1.3 with a 44-item list, then export | Pixel 6a | List and reminder identical; Undo works |
+| v1.4 release: update over v1.3 with a real list, exported before and after | Pixel 9a, Android 17 | 45 items and 2 reminders identical; Save and Cancel visible with the keyboard open |
 
-**Open bugs: none.** v1.4 has not been run on the Pixel 9a (Android 17).
+**Open bugs: none.** The v1.4 device suite ran on the Pixel 6a only; the 9a had the hands-on check above.
